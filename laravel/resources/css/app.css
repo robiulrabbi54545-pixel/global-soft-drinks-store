@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+@theme {
+    --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+    --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+    --color-citrus: #FF3B00;
+    --color-citrus-deep: #E03400;
+    --color-peach-mist: #FBE3D6;
+    --color-cobalt-label: #1B3BF5;
+    --color-ink: #1A1A1A;
+    --color-ink-muted: #5C5552;
+    --color-hairline: #E8E2DE;
+}
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+        font-family: var(--font-sans);
+        color: var(--color-ink);
+        background-color: #FFFFFF;
+    }
+
+    h1, h2, h3, .font-editorial {
+        font-family: var(--font-serif);
+        text-wrap: balance;
+    }
+}
+
+/* Signature atmospheric radial citrus hero gradient matching accentboissons.com */
+.editorial-hero-canvas {
+    position: relative;
+    overflow: hidden;
+    background-color: var(--hero-accent, #FF3B00);
+    background-image:
+        radial-gradient(ellipse 68% 58% at 50% 62%, var(--hero-secondary, #FBE3D6) 0%, color-mix(in srgb, var(--hero-secondary, #FBE3D6) 82%, var(--hero-accent, #FF3B00)) 34%, color-mix(in srgb, var(--hero-accent, #FF3B00) 88%, #FFFFFF) 68%, var(--hero-accent, #FF3B00) 100%),
+        linear-gradient(180deg, var(--hero-accent, #FF3B00) 0%, var(--hero-accent, #FF3B00) 42%, var(--hero-secondary, #FBE3D6) 94%, #FFFFFF 100%);
+}
+
+/* Subtle analog film grain overlay echoing print beverage posters */
+.editorial-hero-canvas::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.08;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    background-repeat: repeat;
+    mix-blend-mode: multiply;
+    z-index: 1;
+}
+
+.editorial-hero-content {
+    position: relative;
+    z-index: 2;
+}
+
+/* Signature ultra-thin oval pill button from the reference top-right CTA */
+.oval-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 9999px;
+    border: 1px solid currentColor;
+    padding: 0.9rem 2rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1), color 180ms cubic-bezier(0.16, 1, 0.3, 1), transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.oval-cta:hover {
+    transform: translateY(-1px);
+}
+
+.drink-card-visual {
+    transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.group:hover .drink-card-visual {
+    transform: translateY(-4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    .oval-cta,
+    .drink-card-visual {
+        transition: none;
+    }
+}

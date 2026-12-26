@@ -1,0 +1,6 @@
+{
+  "name": "soif — Global Craft Soft Drinks Store",
+  "description": "Production-ready Laravel 11+ e-commerce architecture, database schema, 25-drink global catalog seeder, and editorial storefront blueprint.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
