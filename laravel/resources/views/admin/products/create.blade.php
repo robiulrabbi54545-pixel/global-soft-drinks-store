@@ -1,23 +1,23 @@
 @extends('layouts.admin')
 
-@section('title', 'Add Drink — Admin')
+@section('title', 'Add Drink')
+@section('page_title', 'Add New Drink')
 
 @section('content')
-    <div class="pb-6 border-b border-[#E8E2DE]">
-        <a href="{{ route('admin.products.index') }}" class="text-xs font-medium text-[#5C5552] hover:text-[#1A1A1A]">&larr; Back to Products</a>
-        <h1 class="mt-2 font-serif text-4xl font-light text-[#1A1A1A]">Add new drink</h1>
+<div class="mb-4">
+    <a href="{{ route('admin.products.index') }}" class="small text-muted text-decoration-none">
+        <i class="bi bi-arrow-left me-1"></i>Back to Products
+    </a>
+</div>
+
+<form action="{{ route('admin.products.store') }}" method="POST" enctype="multipart/form-data" class="card border rounded-4 bg-white p-4 p-lg-5">
+    @csrf
+
+    @include('admin.products._form')
+
+    <div class="mt-4 pt-4 border-top d-flex align-items-center gap-3">
+        <button type="submit" class="btn btn-soif rounded-pill px-4">Create Drink</button>
+        <a href="{{ route('admin.products.index') }}" class="btn btn-outline-secondary rounded-pill px-4">Cancel</a>
     </div>
-
-    <form action="{{ route('admin.products.store') }}" method="POST" enctype="multipart/form-data" class="mt-8 rounded-sm border border-[#E8E2DE] bg-white p-6 lg:p-8">
-        @csrf
-
-        @include('admin.products._form')
-
-        <div class="mt-8 pt-6 border-t border-[#E8E2DE] flex items-center gap-4">
-            <button type="submit" class="rounded-full bg-[#1A1A1A] px-7 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-white hover:bg-[#FF3B00] transition-colors">
-                Create Drink
-            </button>
-            <a href="{{ route('admin.products.index') }}" class="text-xs font-medium text-[#5C5552] hover:text-[#1A1A1A]">Cancel</a>
-        </div>
-    </form>
+</form>
 @endsection

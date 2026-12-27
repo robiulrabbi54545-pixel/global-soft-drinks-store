@@ -1,176 +1,230 @@
-@php
-    $transparent = \Illuminate\Support\Facades\View::hasSection('header_transparent');
-    $storeName = strtolower((string) config('store.name', 'soif'));
-    $cartCount = collect(session('cart', []))->sum('quantity');
-@endphp
-
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', config('store.name', 'soif') . ' — Global Craft Soft Drinks')</title>
-    <meta name="description" content="@yield('meta_description', 'Curated global & iconic soft drinks from 12+ countries — shipped chilled.')">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
+    @php
+        $storeName = config('store.name', 'soif');
+        $legalName = config('store.legal_name', 'Global Soft Drinks Store');
+        $tagline = config('store.tagline', 'We bottled the world.');
+        $pageTitle = trim($__env->yieldContent('title'));
+        $fullTitle = $pageTitle !== '' ? "{$pageTitle} — {$legalName}" : "{$legalName} ({$storeName}) — {$tagline}";
+        $metaDescription = trim($__env->yieldContent('meta_description', "Discover 25+ iconic and craft soft drinks from around the world. Shop colas, citrus sodas, cream sodas, and botanical refreshments at {$legalName}."));
+        $canonicalUrl = trim($__env->yieldContent('canonical', url()->current()));
+        $ogImage = trim($__env->yieldContent('og_image', asset('favicon.ico')));
+        $faviconPath = config('store.favicon_path');
+        $logoPath = config('store.logo_path');
+    @endphp
+
+    <title>{{ $fullTitle }}</title>
+    <meta name="description" content="{{ $metaDescription }}">
+    <link rel="canonical" href="{{ $canonicalUrl }}">
+    <meta property="og:type" content="@yield('og_type', 'website')">
+    <meta property="og:title" content="{{ $fullTitle }}">
+    <meta property="og:description" content="{{ $metaDescription }}">
+    <meta property="og:url" content="{{ $canonicalUrl }}">
+    <meta property="og:site_name" content="{{ $legalName }}">
+    @if($ogImage)
+        <meta property="og:image" content="{{ $ogImage }}">
+    @endif
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $fullTitle }}">
+    <meta name="twitter:description" content="{{ $metaDescription }}">
+    @if($faviconPath)
+        <link rel="icon" href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($faviconPath) }}">
+    @endif
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite(['resources/sass/app.scss', 'resources/js/app.js'])
+    @stack('head')
+
+    <script type="application/ld+json">
+        {!! json_encode([
+            '@context' => 'https://schema.org',
+            '@type' => 'Organization',
+            'name' => $legalName,
+            'alternateName' => $storeName,
+            'url' => url('/'),
+            'email' => config('store.support_email'),
+        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}
+    </script>
 </head>
-<body class="min-h-screen flex flex-col bg-white text-[#1A1A1A] antialiased" x-data="{ mobileNav: false }">
+<body class="d-flex flex-column min-vh-100">
+    {{-- Top announcement bar --}}
+    <div class="bg-soif-ink text-white py-2 small text-center no-print">
+        <div class="container">
+            <span>Free delivery on orders over {{ config('store.currency.symbol', '₹') }}{{ number_format((float) config('store.shipping.free_delivery_threshold', 999), 0) }} &middot; Cash on Delivery available</span>
+        </div>
+    </div>
 
-    {{-- Top Navigation Bar — Exact minimalist framing inspired by accentboissons.com --}}
-    <header class="{{ $transparent ? 'absolute inset-x-0 top-0 z-30 text-white' : 'sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-[#E8E2DE] text-[#1A1A1A]' }}">
-        <div class="mx-auto flex max-w-[1380px] items-center justify-between gap-8 px-6 py-5 lg:px-12">
-            {{-- Zone 1: Single lowercase serif brand wordmark --}}
-            <a
-                href="{{ route('home') }}"
-                class="font-serif text-[2rem] font-medium leading-none tracking-[-0.04em] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 {{ $transparent ? 'focus-visible:outline-white' : 'focus-visible:outline-[#1A1A1A]' }}"
-            >
-                {{ $storeName }}
+    {{-- Main Navbar --}}
+    <nav class="navbar navbar-expand-lg navbar-soif sticky-top no-print py-2">
+        <div class="container">
+            <a class="brand-wordmark d-flex align-items-center gap-2" href="{{ route('home') }}">
+                @if($logoPath)
+                    <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($logoPath) }}" alt="{{ $storeName }}" style="height: 36px; width: auto;">
+                @else
+                    {{ $storeName }}<span class="text-dark">.</span>
+                @endif
             </a>
 
-            {{-- Zone 2: Minimalist single-line text nav (4 concise links) --}}
-            <nav aria-label="Primary" class="hidden md:flex items-center gap-8 text-[13px] font-medium tracking-[0.02em]">
-                <a href="{{ route('shop.index') }}" class="whitespace-nowrap shrink-0 hover:opacity-70 transition-opacity">Shop</a>
-                <a href="{{ route('shop.index', ['sort' => 'featured']) }}#origins" class="whitespace-nowrap shrink-0 hover:opacity-70 transition-opacity">Origins</a>
-                <a href="{{ route('orders.track') }}" class="whitespace-nowrap shrink-0 hover:opacity-70 transition-opacity">Track Order</a>
-                <a href="{{ route('pages.about') }}" class="whitespace-nowrap shrink-0 hover:opacity-70 transition-opacity">About</a>
-            </nav>
-
-            {{-- Zone 3: Single signature oval outlined pill action --}}
-            <div class="flex items-center gap-4 shrink-0">
-                <a
-                    href="{{ route('cart.index') }}"
-                    class="oval-cta {{ $transparent ? 'border-white/85 text-white hover:bg-white hover:text-[#1A1A1A]' : 'border-[#1A1A1A] text-[#1A1A1A] hover:bg-[#1A1A1A] hover:text-white' }}"
-                    aria-label="Open bag with {{ $cartCount }} items"
-                >
-                    <span>Order Now</span>
-                    @if ($cartCount > 0)
-                        <span class="tabular-nums opacity-85">({{ $cartCount }})</span>
+            <div class="d-flex align-items-center gap-2 order-lg-3">
+                <a href="{{ route('cart.index') }}" class="btn btn-sm btn-outline-dark position-relative px-3" aria-label="Shopping bag">
+                    <i class="bi bi-bag"></i>
+                    <span class="d-none d-sm-inline ms-1">Bag</span>
+                    @if(($globalCartCount ?? 0) > 0)
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-primary">
+                            {{ $globalCartCount }}
+                        </span>
                     @endif
                 </a>
 
-                <button
-                    type="button"
-                    @click="mobileNav = !mobileNav"
-                    class="md:hidden inline-flex h-10 w-10 items-center justify-center rounded-full border {{ $transparent ? 'border-white/70 text-white' : 'border-[#1A1A1A]/30 text-[#1A1A1A]' }}"
-                    :aria-expanded="mobileNav.toString()"
-                    aria-label="Toggle navigation menu"
-                >
-                    <svg x-show="!mobileNav" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 17h16"/>
-                    </svg>
-                    <svg x-show="mobileNav" x-cloak class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
-                    </svg>
+                @auth
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-dark dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-person-circle me-1"></i>
+                            <span class="d-none d-md-inline">{{ \Illuminate\Support\Str::words(auth()->user()->name, 1, '') }}</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                            <li><a class="dropdown-item" href="{{ route('account.dashboard') }}"><i class="bi bi-speedometer2 me-2"></i>My Dashboard</a></li>
+                            <li><a class="dropdown-item" href="{{ route('account.orders') }}"><i class="bi bi-box-seam me-2"></i>My Orders</a></li>
+                            <li><a class="dropdown-item" href="{{ route('account.profile') }}"><i class="bi bi-person-gear me-2"></i>Profile &amp; Addresses</a></li>
+                            @if(auth()->user()->isAdmin())
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item text-primary fw-semibold" href="{{ route('admin.dashboard') }}"><i class="bi bi-shield-lock me-2"></i>Admin Panel</a></li>
+                            @endif
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <form action="{{ route('logout') }}" method="POST">
+                                    @csrf
+                                    <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>Sign Out</button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
+                @else
+                    <a href="{{ route('login') }}" class="btn btn-sm btn-dark px-3">Sign In</a>
+                @endauth
+
+                <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
                 </button>
             </div>
-        </div>
 
-        {{-- Mobile Menu Drawer --}}
-        <div
-            x-show="mobileNav"
-            x-cloak
-            x-transition.opacity.duration.150ms
-            class="md:hidden border-t {{ $transparent ? 'border-white/20 bg-[#1A1A1A]/95 text-white backdrop-blur' : 'border-[#E8E2DE] bg-white text-[#1A1A1A]' }}"
-        >
-            <nav aria-label="Mobile" class="flex flex-col gap-1 px-6 py-4 text-sm font-medium">
-                <a href="{{ route('shop.index') }}" class="py-2.5 border-b border-current/10">Shop All Drinks</a>
-                <a href="{{ route('orders.track') }}" class="py-2.5 border-b border-current/10">Track Order</a>
-                <a href="{{ route('pages.about') }}" class="py-2.5 border-b border-current/10">About</a>
-                <a href="{{ route('pages.faq') }}" class="py-2.5 border-b border-current/10">FAQ</a>
-                <a href="{{ route('pages.contact') }}" class="py-2.5 border-b border-current/10">Contact</a>
-                @auth
-                    <a href="{{ route('auth.orders') }}" class="py-2.5 border-b border-current/10">My Orders</a>
-                    @if (auth()->user()->isAdmin())
-                        <a href="{{ route('admin.dashboard') }}" class="py-2.5">Admin Panel</a>
-                    @endif
-                @else
-                    <a href="{{ route('login') }}" class="py-2.5">Sign In</a>
-                @endauth
-            </nav>
-        </div>
-    </header>
+            <div class="collapse navbar-collapse order-lg-2" id="mainNav">
+                <ul class="navbar-nav mx-auto mb-2 mb-lg-0 gap-lg-2">
+                    <li class="nav-item">
+                        <a class="nav-link fw-medium {{ request()->routeIs('home') ? 'text-primary fw-semibold' : '' }}" href="{{ route('home') }}">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link fw-medium {{ request()->routeIs('shop.*') ? 'text-primary fw-semibold' : '' }}" href="{{ route('shop.index') }}">Shop All</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link fw-medium {{ request()->routeIs('orders.track') ? 'text-primary fw-semibold' : '' }}" href="{{ route('orders.track') }}">Track Order</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link fw-medium {{ request()->routeIs('pages.about') ? 'text-primary fw-semibold' : '' }}" href="{{ route('pages.about') }}">About</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link fw-medium {{ request()->routeIs('pages.contact') ? 'text-primary fw-semibold' : '' }}" href="{{ route('pages.contact') }}">Contact</a>
+                    </li>
+                </ul>
 
-    {{-- Flash Feedback Banner --}}
-    @if (session('success') || session('error'))
-        <div
-            x-data="{ show: true }"
-            x-show="show"
-            x-init="setTimeout(() => show = false, 4500)"
-            role="status"
-            class="fixed bottom-6 right-6 z-50 max-w-sm rounded-sm border px-5 py-3.5 text-sm shadow-lg {{ session('error') ? 'border-[#991B1B]/20 bg-[#FEF2F2] text-[#991B1B]' : 'border-[#1A1A1A]/15 bg-[#1A1A1A] text-white' }}"
-        >
-            <div class="flex items-start justify-between gap-4">
-                <span>{{ session('error') ?? session('success') }}</span>
-                <button type="button" @click="show = false" class="opacity-70 hover:opacity-100 text-xs" aria-label="Dismiss notice">Close</button>
+                <form action="{{ route('shop.index') }}" method="GET" class="d-flex me-lg-3 my-2 my-lg-0" role="search">
+                    <div class="input-group input-group-sm">
+                        <input class="form-control bg-white" type="search" name="q" value="{{ request('q') }}" placeholder="Search drinks..." aria-label="Search drinks">
+                        <button class="btn btn-outline-secondary" type="submit" aria-label="Submit search"><i class="bi bi-search"></i></button>
+                    </div>
+                </form>
             </div>
         </div>
-    @endif
+    </nav>
 
-    <main class="flex-1">
+    {{-- Flash Messages --}}
+    <div class="container mt-3 no-print">
+        @if(session('success'))
+            <div class="alert alert-success alert-dismissible fade show shadow-sm border-0" role="alert">
+                <i class="bi bi-check-circle-fill me-2"></i>{{ session('success') }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        @endif
+        @if(session('error'))
+            <div class="alert alert-danger alert-dismissible fade show shadow-sm border-0" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ session('error') }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        @endif
+        @if(session('status'))
+            <div class="alert alert-info alert-dismissible fade show shadow-sm border-0" role="alert">
+                <i class="bi bi-info-circle-fill me-2"></i>{{ session('status') }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        @endif
+    </div>
+
+    <main class="flex-grow-1">
         @yield('content')
     </main>
 
-    {{-- Minimalist Editorial Footer (no fabricated addresses/phone numbers) --}}
-    <footer class="border-t border-[#E8E2DE] bg-white">
-        <div class="mx-auto max-w-[1380px] px-6 py-16 lg:px-12">
-            <div class="grid gap-12 md:grid-cols-12">
-                <div class="md:col-span-5">
-                    <a href="{{ route('home') }}" class="font-serif text-[2.25rem] font-medium leading-none tracking-[-0.04em] text-[#1A1A1A]">
-                        {{ $storeName }}
-                    </a>
-                    <p class="mt-4 max-w-sm text-sm leading-relaxed text-[#5C5552]">
-                        A single-vendor specialty cellar dedicated to iconic regional sodas—sourced from Japan, South Asia, Latin America, Europe, Australia, and North America.
-                    </p>
+    {{-- Footer --}}
+    <footer class="site-footer mt-5 pt-5 pb-4 no-print">
+        <div class="container">
+            <div class="row g-4 pb-4 border-bottom border-secondary border-opacity-25">
+                <div class="col-lg-4">
+                    <div class="brand-wordmark text-white mb-2">{{ $storeName }}<span class="text-primary">.</span></div>
+                    <p class="small text-secondary mb-3">{{ $legalName }} — {{ $tagline }} Curated iconic sodas and craft refreshments shipped chilled and protected.</p>
+                    <div class="small text-secondary">
+                        @if(config('store.support_email'))
+                            <div><i class="bi bi-envelope me-2"></i>{{ config('store.support_email') }}</div>
+                        @endif
+                        @if(config('store.support_phone'))
+                            <div class="mt-1"><i class="bi bi-telephone me-2"></i>{{ config('store.support_phone') }}</div>
+                        @endif
+                        @if(config('store.address'))
+                            <div class="mt-1"><i class="bi bi-geo-alt me-2"></i>{{ config('store.address') }}</div>
+                        @endif
+                    </div>
                 </div>
-
-                <div class="md:col-span-2">
-                    <h4 class="text-xs font-semibold uppercase tracking-[0.12em] text-[#1A1A1A]">Shop</h4>
-                    <ul class="mt-4 space-y-2.5 text-sm text-[#5C5552]">
-                        <li><a href="{{ route('shop.index') }}" class="hover:text-[#1A1A1A] transition-colors">All 25 Drinks</a></li>
-                        <li><a href="{{ route('shop.index', ['region' => 'East Asia']) }}" class="hover:text-[#1A1A1A] transition-colors">East Asia</a></li>
-                        <li><a href="{{ route('shop.index', ['region' => 'South Asia']) }}" class="hover:text-[#1A1A1A] transition-colors">South Asia</a></li>
-                        <li><a href="{{ route('shop.index', ['region' => 'Europe']) }}" class="hover:text-[#1A1A1A] transition-colors">Europe</a></li>
-                        <li><a href="{{ route('shop.index', ['region' => 'Americas']) }}" class="hover:text-[#1A1A1A] transition-colors">Americas</a></li>
+                <div class="col-6 col-lg-2">
+                    <h6 class="text-white text-uppercase small fw-bold mb-3">Shop</h6>
+                    <ul class="list-unstyled small d-grid gap-2">
+                        <li><a href="{{ route('shop.index') }}">All Drinks</a></li>
+                        <li><a href="{{ route('shop.index', ['sort' => 'bestsellers']) }}">Best Sellers</a></li>
+                        <li><a href="{{ route('shop.index', ['sort' => 'newest']) }}">Latest Arrivals</a></li>
+                        <li><a href="{{ route('shop.index', ['on_sale' => 1]) }}">Offers &amp; Sale</a></li>
                     </ul>
                 </div>
-
-                <div class="md:col-span-2">
-                    <h4 class="text-xs font-semibold uppercase tracking-[0.12em] text-[#1A1A1A]">Information</h4>
-                    <ul class="mt-4 space-y-2.5 text-sm text-[#5C5552]">
-                        <li><a href="{{ route('orders.track') }}" class="hover:text-[#1A1A1A] transition-colors">Track Order</a></li>
-                        <li><a href="{{ route('pages.about') }}" class="hover:text-[#1A1A1A] transition-colors">About Us</a></li>
-                        <li><a href="{{ route('pages.faq') }}" class="hover:text-[#1A1A1A] transition-colors">FAQ</a></li>
-                        <li><a href="{{ route('pages.contact') }}" class="hover:text-[#1A1A1A] transition-colors">Contact Us</a></li>
+                <div class="col-6 col-lg-3">
+                    <h6 class="text-white text-uppercase small fw-bold mb-3">Customer Care</h6>
+                    <ul class="list-unstyled small d-grid gap-2">
+                        <li><a href="{{ route('orders.track') }}">Track Order</a></li>
+                        <li><a href="{{ route('pages.faq') }}">FAQ</a></li>
+                        <li><a href="{{ route('pages.contact') }}">Contact Us</a></li>
+                        <li><a href="{{ route('pages.about') }}">About Us</a></li>
                     </ul>
                 </div>
-
-                <div class="md:col-span-3">
-                    <h4 class="text-xs font-semibold uppercase tracking-[0.12em] text-[#1A1A1A]">Account &amp; Legal</h4>
-                    <ul class="mt-4 space-y-2.5 text-sm text-[#5C5552]">
-                        @auth
-                            <li><a href="{{ route('auth.orders') }}" class="hover:text-[#1A1A1A] transition-colors">My Orders</a></li>
-                            @if (auth()->user()->isAdmin())
-                                <li><a href="{{ route('admin.dashboard') }}" class="hover:text-[#1A1A1A] transition-colors">Admin Panel</a></li>
-                            @endif
-                        @else
-                            <li><a href="{{ route('login') }}" class="hover:text-[#1A1A1A] transition-colors">Sign In</a></li>
-                        @endauth
-                        <li><a href="{{ route('pages.privacy') }}" class="hover:text-[#1A1A1A] transition-colors">Privacy Policy</a></li>
-                        <li><a href="{{ route('pages.terms') }}" class="hover:text-[#1A1A1A] transition-colors">Terms &amp; Conditions</a></li>
-                        <li><a href="mailto:{{ config('store.support_email') }}" class="hover:text-[#1A1A1A] transition-colors">{{ config('store.support_email') }}</a></li>
+                <div class="col-6 col-lg-3">
+                    <h6 class="text-white text-uppercase small fw-bold mb-3">Policies</h6>
+                    <ul class="list-unstyled small d-grid gap-2">
+                        <li><a href="{{ route('pages.shipping') }}">Shipping Policy</a></li>
+                        <li><a href="{{ route('pages.refunds') }}">Refund &amp; Cancellation</a></li>
+                        <li><a href="{{ route('pages.privacy') }}">Privacy Policy</a></li>
+                        <li><a href="{{ route('pages.terms') }}">Terms &amp; Conditions</a></li>
                     </ul>
                 </div>
             </div>
-
-            <div class="mt-14 pt-6 border-t border-[#E8E2DE] flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-xs text-[#5C5552]">
-                <p>&copy; {{ now()->year }} {{ ucfirst($storeName) }}. All rights reserved.</p>
-                <p>Cash on Delivery available · Free shipping over {{ config('store.currency.symbol') }}{{ number_format((float) config('store.shipping.free_delivery_threshold'), 2) }}</p>
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-center pt-3 small text-secondary gap-2">
+                <div>&copy; {{ date('Y') }} {{ $legalName }}. All rights reserved.</div>
+                <div>Laravel 13 &middot; Secure Server-Verified Checkout</div>
             </div>
         </div>
     </footer>
+
+    @stack('scripts')
 </body>
 </html>

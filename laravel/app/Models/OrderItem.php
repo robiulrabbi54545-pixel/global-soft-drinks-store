@@ -15,6 +15,7 @@ class OrderItem extends Model
         'product_id',
         'product_name',
         'product_slug',
+        'product_sku',
         'unit_price',
         'quantity',
         'line_total',

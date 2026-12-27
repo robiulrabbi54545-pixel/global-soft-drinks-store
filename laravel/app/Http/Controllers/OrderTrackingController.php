@@ -8,16 +8,9 @@ use Illuminate\View\View;
 
 class OrderTrackingController extends Controller
 {
-    public function index(Request $request): View
+    public function index(): View
     {
-        $orderNumber = trim((string) $request->query('order_number', ''));
-
-        return view('orders.track', [
-            'order' => null,
-            'orderNumber' => $orderNumber,
-            'email' => '',
-            'notFound' => false,
-        ]);
+        return view('orders.track');
     }
 
     public function lookup(Request $request): View
@@ -27,19 +20,16 @@ class OrderTrackingController extends Controller
             'email' => ['required', 'email', 'max:180'],
         ]);
 
-        $orderNumber = strtoupper(trim($validated['order_number']));
-        $email = strtolower(trim($validated['email']));
-
-        $order = Order::with('items')
-            ->where('order_number', $orderNumber)
-            ->whereRaw('LOWER(customer_email) = ?', [$email])
+        $order = Order::with(['items.product', 'latestPayment'])
+            ->where('order_number', strtoupper(trim($validated['order_number'])))
+            ->whereRaw('LOWER(customer_email) = ?', [strtolower(trim($validated['email']))])
             ->first();
 
         return view('orders.track', [
             'order' => $order,
-            'orderNumber' => $orderNumber,
-            'email' => $validated['email'],
-            'notFound' => $order === null,
+            'searched' => true,
+            'lookupNumber' => $validated['order_number'],
+            'lookupEmail' => $validated['email'],
         ]);
     }
 }

@@ -1,134 +1,135 @@
 @extends('layouts.app')
 
-@section('title', 'Shop All Soft Drinks — ' . config('store.name', 'soif'))
-@section('meta_description', 'Browse and filter all 25 global craft and iconic soft drinks by region, flavor category, search term, or price.')
+@section('title', 'Shop All Soft Drinks')
+@section('meta_description', 'Browse and filter global craft and iconic soft drinks by region, flavor category, container type, search term, or price.')
 
 @section('content')
-    <section class="border-b border-[#E8E2DE] bg-[#FAF8F6]">
-        <div class="mx-auto max-w-[1380px] px-6 py-14 lg:px-12 lg:py-20">
-            <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#FF3B00]">The Catalog</p>
-            <div class="mt-2 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-                <h1 class="font-serif text-[clamp(2.5rem,4.6vw,4rem)] font-light leading-none text-[#1A1A1A]">
-                    Global Soft Drinks
-                </h1>
-                <p class="text-sm text-[#5C5552] tabular-nums">
-                    Showing {{ $totalMatching }} {{ $totalMatching === 1 ? 'drink' : 'drinks' }}
-                </p>
+<section class="bg-white border-bottom py-5">
+    <div class="container">
+        <p class="small text-uppercase fw-bold text-soif tracking-editorial mb-1">The Catalog</p>
+        <div class="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-2 mb-4">
+            <h1 class="editorial-section-title mb-0">
+                {{ $activeCategory ? $activeCategory->name : 'Global Soft Drinks' }}
+            </h1>
+            <p class="small text-muted mb-0 tabular-figures">
+                Showing {{ $products->total() }} {{ $products->total() === 1 ? 'drink' : 'drinks' }}
+            </p>
+        </div>
+
+        {{-- Filter Toolbar --}}
+        <form action="{{ route('shop.index') }}" method="GET" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label for="catalog-search" class="visually-hidden">Search drinks</label>
+                <input
+                    id="catalog-search"
+                    type="search"
+                    name="q"
+                    value="{{ $search }}"
+                    placeholder="Search drink, country, SKU, or note…"
+                    class="form-control rounded-pill px-4"
+                >
             </div>
 
-            {{-- Filter Toolbar --}}
-            <form action="{{ route('shop.index') }}" method="GET" class="mt-10 space-y-6">
-                <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
-                    <div class="md:col-span-5">
-                        <label for="catalog-search" class="sr-only">Search drinks</label>
-                        <input
-                            id="catalog-search"
-                            type="search"
-                            name="search"
-                            value="{{ $search }}"
-                            placeholder="Search by drink, country, or tasting note…"
-                            class="w-full rounded-full border border-[#D4CCC6] bg-white px-5 py-3 text-sm text-[#1A1A1A] placeholder:text-[#8C837D] focus:border-[#1A1A1A] focus:outline-none"
-                        >
-                    </div>
+            <div class="col-6 col-md-2">
+                <label for="catalog-region" class="visually-hidden">Filter by region</label>
+                <select id="catalog-region" name="region" class="form-select rounded-pill" onchange="this.form.submit()">
+                    <option value="">All regions</option>
+                    @foreach ($regions as $regionOption)
+                        <option value="{{ $regionOption }}" @selected($region === $regionOption)>{{ $regionOption }}</option>
+                    @endforeach
+                </select>
+            </div>
 
-                    <div class="md:col-span-3">
-                        <label for="catalog-region" class="sr-only">Filter by region</label>
-                        <select
-                            id="catalog-region"
-                            name="region"
-                            onchange="this.form.submit()"
-                            class="w-full rounded-full border border-[#D4CCC6] bg-white px-5 py-3 text-sm text-[#1A1A1A] focus:border-[#1A1A1A] focus:outline-none"
-                        >
-                            <option value="">All regions</option>
-                            @foreach ($regions as $region)
-                                <option value="{{ $region }}" @selected($activeRegion === $region)>
-                                    {{ $region }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
+            <div class="col-6 col-md-2">
+                <label for="catalog-container" class="visually-hidden">Filter by container</label>
+                <select id="catalog-container" name="container" class="form-select rounded-pill" onchange="this.form.submit()">
+                    <option value="">All formats</option>
+                    <option value="{{ \App\Models\Product::CONTAINER_CAN }}" @selected($container === \App\Models\Product::CONTAINER_CAN)>Can</option>
+                    <option value="{{ \App\Models\Product::CONTAINER_GLASS_BOTTLE }}" @selected($container === \App\Models\Product::CONTAINER_GLASS_BOTTLE)>Glass Bottle</option>
+                    <option value="{{ \App\Models\Product::CONTAINER_BOTTLE }}" @selected($container === \App\Models\Product::CONTAINER_BOTTLE)>Bottle</option>
+                </select>
+            </div>
 
-                    <div class="md:col-span-2">
-                        <label for="catalog-sort" class="sr-only">Sort drinks</label>
-                        <select
-                            id="catalog-sort"
-                            name="sort"
-                            onchange="this.form.submit()"
-                            class="w-full rounded-full border border-[#D4CCC6] bg-white px-5 py-3 text-sm text-[#1A1A1A] focus:border-[#1A1A1A] focus:outline-none"
-                        >
-                            <option value="featured" @selected($activeSort === 'featured')>Featured</option>
-                            <option value="name_asc" @selected($activeSort === 'name_asc')>Name (A–Z)</option>
-                            <option value="price_asc" @selected($activeSort === 'price_asc')>Price: Low to High</option>
-                            <option value="price_desc" @selected($activeSort === 'price_desc')>Price: High to Low</option>
-                            <option value="newest" @selected($activeSort === 'newest')>Newest</option>
-                        </select>
-                    </div>
+            <div class="col-6 col-md-2">
+                <label for="catalog-sort" class="visually-hidden">Sort drinks</label>
+                <select id="catalog-sort" name="sort" class="form-select rounded-pill" onchange="this.form.submit()">
+                    <option value="featured" @selected($sort === 'featured')>Featured</option>
+                    <option value="bestsellers" @selected($sort === 'bestsellers')>Best Sellers</option>
+                    <option value="name_asc" @selected($sort === 'name_asc')>Name (A–Z)</option>
+                    <option value="price_asc" @selected($sort === 'price_asc')>Price: Low to High</option>
+                    <option value="price_desc" @selected($sort === 'price_desc')>Price: High to Low</option>
+                    <option value="newest" @selected($sort === 'newest')>Newest</option>
+                </select>
+            </div>
 
-                    <div class="md:col-span-2 flex gap-2">
-                        <button
-                            type="submit"
-                            class="flex-1 rounded-full bg-[#1A1A1A] px-5 py-3 text-xs font-semibold uppercase tracking-[0.1em] text-white transition-colors hover:bg-[#FF3B00] whitespace-nowrap"
-                        >
-                            Apply
-                        </button>
-                        @if ($search !== '' || $activeCategory !== '' || $activeRegion !== '' || $activeSort !== 'featured')
-                            <a
-                                href="{{ route('shop.index') }}"
-                                class="inline-flex items-center justify-center rounded-full border border-[#D4CCC6] bg-white px-4 py-3 text-xs font-medium text-[#5C5552] hover:border-[#1A1A1A] hover:text-[#1A1A1A] whitespace-nowrap"
-                            >
-                                Reset
-                            </a>
-                        @endif
-                    </div>
-                </div>
-
-                @if ($activeCategory !== '')
-                    <input type="hidden" name="category" value="{{ $activeCategory }}">
+            <div class="col-6 col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-soif-dark rounded-pill flex-grow-1">Apply</button>
+                @if ($search !== '' || $categorySlug !== '' || $region !== '' || $container !== '' || $sort !== 'featured' || request()->boolean('in_stock') || request()->boolean('on_sale'))
+                    <a href="{{ route('shop.index') }}" class="btn btn-outline-secondary rounded-pill">Reset</a>
                 @endif
+            </div>
 
-                {{-- Interactive Flavor Category Filter Controls --}}
-                <div class="flex flex-wrap items-center gap-2 pt-2" role="tablist" aria-label="Filter by flavor category">
+            @if ($categorySlug !== '')
+                <input type="hidden" name="category" value="{{ $categorySlug }}">
+            @endif
+
+            {{-- Category filter links + quick toggles --}}
+            <div class="col-12 d-flex flex-wrap align-items-center justify-content-between gap-3 pt-2">
+                <div class="d-flex flex-wrap gap-2" role="navigation" aria-label="Filter by flavor category">
                     <a
-                        href="{{ route('shop.index', array_filter(['search' => $search, 'region' => $activeRegion, 'sort' => $activeSort])) }}"
-                        class="rounded-full border px-4 py-2 text-xs font-medium transition-colors whitespace-nowrap {{ $activeCategory === '' ? 'border-[#1A1A1A] bg-[#1A1A1A] text-white' : 'border-[#D4CCC6] bg-white text-[#5C5552] hover:border-[#1A1A1A] hover:text-[#1A1A1A]' }}"
+                        href="{{ route('shop.index', array_filter(['q' => $search, 'region' => $region, 'container' => $container, 'sort' => $sort])) }}"
+                        class="btn btn-sm rounded-pill px-3 {{ $categorySlug === '' ? 'btn-soif-dark' : 'btn-outline-dark' }}"
                     >
                         All flavors
                     </a>
                     @foreach ($categories as $category)
                         <a
-                            href="{{ route('shop.index', array_filter(['category' => $category->slug, 'search' => $search, 'region' => $activeRegion, 'sort' => $activeSort])) }}"
-                            class="rounded-full border px-4 py-2 text-xs font-medium transition-colors whitespace-nowrap {{ $activeCategory === $category->slug ? 'border-[#1A1A1A] bg-[#1A1A1A] text-white' : 'border-[#D4CCC6] bg-white text-[#5C5552] hover:border-[#1A1A1A] hover:text-[#1A1A1A]' }}"
+                            href="{{ route('shop.index', array_filter(['category' => $category->slug, 'q' => $search, 'region' => $region, 'container' => $container, 'sort' => $sort])) }}"
+                            class="btn btn-sm rounded-pill px-3 {{ $categorySlug === $category->slug ? 'btn-soif-dark' : 'btn-outline-dark' }}"
                         >
                             {{ $category->name }}
+                            <span class="opacity-75 ms-1">({{ $category->active_products_count }})</span>
                         </a>
                     @endforeach
                 </div>
-            </form>
+
+                <div class="d-flex flex-wrap gap-3 small">
+                    <div class="form-check form-check-inline mb-0">
+                        <input class="form-check-input" type="checkbox" id="filter-in-stock" name="in_stock" value="1" @checked(request()->boolean('in_stock')) onchange="this.form.submit()">
+                        <label class="form-check-label" for="filter-in-stock">In stock only</label>
+                    </div>
+                    <div class="form-check form-check-inline mb-0">
+                        <input class="form-check-input" type="checkbox" id="filter-on-sale" name="on_sale" value="1" @checked(request()->boolean('on_sale')) onchange="this.form.submit()">
+                        <label class="form-check-label" for="filter-on-sale">On sale</label>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</section>
+
+<section class="container py-5">
+    @if ($products->isEmpty())
+        <div class="text-center py-5">
+            <i class="bi bi-search fs-1 text-muted"></i>
+            <h2 class="font-serif fs-2 mt-3">No drinks matched those filters</h2>
+            <p class="text-muted small mb-4">Try clearing your search or choosing another region or flavor category.</p>
+            <a href="{{ route('shop.index') }}" class="oval-cta text-dark">View all drinks</a>
         </div>
-    </section>
-
-    <section class="mx-auto max-w-[1380px] px-6 py-16 lg:px-12 lg:py-20">
-        @if ($products->isEmpty())
-            <div class="py-24 text-center">
-                <h2 class="font-serif text-3xl font-light text-[#1A1A1A]">No drinks matched those filters</h2>
-                <p class="mt-3 text-sm text-[#5C5552]">Try clearing your search or choosing another region or flavor category.</p>
-                <a
-                    href="{{ route('shop.index') }}"
-                    class="oval-cta mt-8 border-[#1A1A1A] text-[#1A1A1A] hover:bg-[#1A1A1A] hover:text-white"
-                >
-                    View all drinks
-                </a>
-            </div>
-        @else
-            <div class="grid grid-cols-1 gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
-                @foreach ($products as $product)
+    @else
+        <div class="row g-4">
+            @foreach ($products as $product)
+                <div class="col-12 col-sm-6 col-lg-3">
                     <x-product-card :product="$product" />
-                @endforeach
-            </div>
+                </div>
+            @endforeach
+        </div>
 
-            <div class="mt-16 pt-8 border-t border-[#E8E2DE]">
+        @if ($products->hasPages())
+            <div class="mt-5 pt-4 border-top d-flex justify-content-center">
                 {{ $products->links() }}
             </div>
         @endif
-    </section>
+    @endif
+</section>
 @endsection

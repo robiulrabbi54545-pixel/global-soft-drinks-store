@@ -1,120 +1,118 @@
 @extends('layouts.admin')
 
-@section('title', 'Products — Admin')
+@section('title', 'Products')
+@section('page_title', 'Products')
 
 @section('content')
-    @php
-        $symbol = (string) config('store.currency.symbol', '$');
-    @endphp
+@php
+    $symbol = (string) config('store.currency.symbol', '₹');
+@endphp
 
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between pb-6 border-b border-[#E8E2DE]">
-        <div>
-            <h1 class="font-serif text-4xl font-light text-[#1A1A1A]">Products</h1>
-            <p class="mt-1 text-sm text-[#5C5552] tabular-nums">{{ $products->total() }} drinks matching current filter</p>
+<div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 mb-4">
+    <p class="small text-muted mb-0 tabular-figures">{{ $products->total() }} drinks matching current filter</p>
+    <a href="{{ route('admin.products.create') }}" class="btn btn-soif rounded-pill px-4">
+        <i class="bi bi-plus-lg me-1"></i>Add Drink
+    </a>
+</div>
+
+<div class="card border rounded-4 bg-white p-3 mb-4">
+    <form action="{{ route('admin.products.index') }}" method="GET" class="row g-2 align-items-center">
+        <div class="col-md-5 col-lg-4">
+            <label for="admin-product-search" class="visually-hidden">Search drinks</label>
+            <input id="admin-product-search" type="search" name="q" value="{{ $search }}" placeholder="Search name, SKU, or origin…" class="form-control">
         </div>
-
-        <a
-            href="{{ route('admin.products.create') }}"
-            class="rounded-full bg-[#1A1A1A] px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.1em] text-white hover:bg-[#FF3B00] transition-colors self-start sm:self-auto"
-        >
-            Add Drink
-        </a>
-    </div>
-
-    <form action="{{ route('admin.products.index') }}" method="GET" class="mt-6 flex flex-wrap items-center gap-3">
-        <label for="admin-product-search" class="sr-only">Search drinks</label>
-        <input
-            id="admin-product-search"
-            type="search"
-            name="search"
-            value="{{ $search }}"
-            placeholder="Search name, origin, or slug…"
-            class="w-full sm:w-80 rounded-sm border border-[#D4CCC6] bg-white px-4 py-2 text-sm focus:border-[#1A1A1A] focus:outline-none"
-        >
-        <button type="submit" class="rounded-sm bg-[#1A1A1A] px-4 py-2 text-xs font-semibold uppercase tracking-[0.08em] text-white hover:bg-[#FF3B00]">
-            Search
-        </button>
-        <a
-            href="{{ route('admin.products.index', ['stock' => 'low']) }}"
-            class="rounded-sm border border-[#D4CCC6] bg-white px-4 py-2 text-xs font-medium text-[#5C5552] hover:border-[#1A1A1A] hover:text-[#1A1A1A]"
-        >
-            Low stock only
-        </a>
-        @if ($search !== '' || request('stock') === 'low')
-            <a href="{{ route('admin.products.index') }}" class="text-xs text-[#5C5552] underline underline-offset-4">Reset</a>
-        @endif
+        <div class="col-md-4 col-lg-3">
+            <label for="admin-product-cat" class="visually-hidden">Filter by category</label>
+            <select id="admin-product-cat" name="category" class="form-select" onchange="this.form.submit()">
+                <option value="">All categories</option>
+                @foreach ($categories as $category)
+                    <option value="{{ $category->id }}" @selected((int) request('category') === $category->id)>{{ $category->name }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-soif-dark rounded-pill px-4">Search</button>
+            @if ($search !== '' || request('category'))
+                <a href="{{ route('admin.products.index') }}" class="btn btn-outline-secondary rounded-pill px-3">Reset</a>
+            @endif
+        </div>
     </form>
+</div>
 
-    <div class="mt-6 overflow-x-auto rounded-sm border border-[#E8E2DE] bg-white">
-        <table class="w-full text-left text-sm">
-            <thead class="border-b border-[#E8E2DE] text-[11px] uppercase tracking-[0.08em] text-[#5C5552]">
+<div class="card border rounded-4 bg-white overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small text-uppercase text-muted">
                 <tr>
-                    <th class="px-5 py-3 font-medium">Drink</th>
-                    <th class="px-5 py-3 font-medium">Category</th>
-                    <th class="px-5 py-3 font-medium">Origin</th>
-                    <th class="px-5 py-3 font-medium text-right">Price</th>
-                    <th class="px-5 py-3 font-medium text-right">Stock</th>
-                    <th class="px-5 py-3 font-medium">Status</th>
-                    <th class="px-5 py-3 font-medium text-right">Actions</th>
+                    <th class="px-4 py-3">Drink</th>
+                    <th class="py-3">Category</th>
+                    <th class="py-3">Origin</th>
+                    <th class="py-3 text-end">Price</th>
+                    <th class="py-3 text-end">Stock</th>
+                    <th class="py-3">Status</th>
+                    <th class="px-4 py-3 text-end">Actions</th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-[#E8E2DE]">
+            <tbody>
                 @forelse ($products as $product)
-                    <tr class="hover:bg-[#FAF8F6]">
-                        <td class="px-5 py-3.5">
-                            <div class="flex items-center gap-3">
-                                <span
-                                    class="h-4 w-4 shrink-0 rounded-full border border-black/10"
-                                    style="background-color: {{ $product->accent_hex }};"
-                                    aria-hidden="true"
-                                ></span>
+                    <tr>
+                        <td class="px-4 py-3">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="rounded-circle border flex-shrink-0" style="width: 16px; height: 16px; background-color: {{ $product->accent_hex ?: '#FF3B00' }};"></span>
                                 <div>
-                                    <p class="font-medium text-[#1A1A1A]">{{ $product->name }}</p>
-                                    <p class="font-mono text-[11px] text-[#5C5552]">{{ $product->slug }}</p>
+                                    <div class="fw-semibold small">{{ $product->name }}</div>
+                                    <div class="small font-monospace text-muted">{{ $product->sku ?: $product->slug }}</div>
                                 </div>
                             </div>
                         </td>
-                        <td class="px-5 py-3.5 text-[#5C5552]">{{ $product->category?->name }}</td>
-                        <td class="px-5 py-3.5 text-[#5C5552]">{{ $product->origin_country }} · {{ $product->volume_ml }}ml</td>
-                        <td class="px-5 py-3.5 text-right tabular-nums font-medium">{{ $symbol }}{{ number_format((float) $product->price, 2) }}</td>
-                        <td class="px-5 py-3.5 text-right tabular-nums font-semibold {{ $product->stock_quantity === 0 ? 'text-[#991B1B]' : ($product->isLowStock() ? 'text-[#B45309]' : 'text-[#1A1A1A]') }}">
-                            {{ $product->stock_quantity }}
-                        </td>
-                        <td class="px-5 py-3.5 text-xs text-[#5C5552]">
-                            {{ $product->is_active ? 'Active' : 'Hidden' }}
-                            @if ($product->is_featured)
-                                · Featured
+                        <td class="py-3 small text-muted">{{ $product->category?->name }}</td>
+                        <td class="py-3 small text-muted">{{ $product->origin_country }} &middot; {{ $product->volume_ml }}ml</td>
+                        <td class="py-3 text-end small fw-semibold tabular-figures">
+                            {{ $product->formatted_effective_price }}
+                            @if ($product->is_on_sale)
+                                <div class="price-strike">{{ $product->formatted_price }}</div>
                             @endif
                         </td>
-                        <td class="px-5 py-3.5 text-right whitespace-nowrap">
-                            <a href="{{ route('admin.products.edit', $product) }}" class="text-xs font-semibold text-[#1A1A1A] hover:text-[#FF3B00]">
-                                Edit
-                            </a>
+                        <td class="py-3 text-end small fw-bold tabular-figures {{ $product->stock_quantity <= 0 ? 'text-danger' : ($product->isLowStock() ? 'text-warning' : 'text-dark') }}">
+                            {{ $product->stock_quantity }}
+                        </td>
+                        <td class="py-3">
+                            @if ($product->is_active)
+                                <span class="badge status-badge bg-success-subtle text-success border border-success-subtle">Active</span>
+                            @else
+                                <span class="badge status-badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle">Hidden</span>
+                            @endif
+                            @if ($product->is_featured)
+                                <span class="badge status-badge bg-primary-subtle text-primary border border-primary-subtle ms-1">Featured</span>
+                            @endif
+                        </td>
+                        <td class="px-4 py-3 text-end text-nowrap">
+                            <a href="{{ route('admin.products.edit', $product) }}" class="btn btn-sm btn-outline-dark rounded-pill px-3">Edit</a>
                             <form
                                 action="{{ route('admin.products.destroy', $product) }}"
                                 method="POST"
-                                class="inline ml-3"
-                                data-name="{{ $product->name }}"
-                                onsubmit="return confirm('Delete ' + this.dataset.name + '?');"
+                                class="d-inline"
+                                data-confirm="Delete {{ $product->name }}?"
                             >
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="text-xs font-medium text-[#991B1B] hover:underline">
-                                    Delete
-                                </button>
+                                <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">Delete</button>
                             </form>
                         </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" class="px-5 py-10 text-center text-sm text-[#5C5552]">No drinks found.</td>
+                        <td colspan="7" class="p-5 text-center text-muted small">No drinks found.</td>
                     </tr>
                 @endforelse
             </tbody>
         </table>
     </div>
 
-    <div class="mt-6">
-        {{ $products->links() }}
-    </div>
+    @if ($products->hasPages())
+        <div class="p-3 border-top">
+            {{ $products->links() }}
+        </div>
+    @endif
+</div>
 @endsection

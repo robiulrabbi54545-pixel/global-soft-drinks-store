@@ -3,117 +3,126 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\UpdateOrderStatusRequest;
+use App\Models\InventoryMovement;
 use App\Models\Order;
 use App\Models\Product;
+use App\Services\InventoryService;
+use App\Services\MailNotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
-use RuntimeException;
 
 class OrderController extends Controller
 {
+    public function __construct(
+        private InventoryService $inventory,
+        private MailNotificationService $mailer
+    ) {}
+
     public function index(Request $request): View
     {
-        $query = Order::withCount('items')->latest();
+        $query = Order::with(['items', 'latestPayment'])->latest();
+
+        $search = trim((string) $request->query('q', ''));
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('order_number', 'like', "%{$search}%")
+                    ->orWhere('customer_name', 'like', "%{$search}%")
+                    ->orWhere('customer_email', 'like', "%{$search}%");
+            });
+        }
 
         $status = trim((string) $request->query('status', ''));
         if ($status !== '' && in_array($status, Order::STATUSES, true)) {
             $query->where('status', $status);
         }
 
-        $search = trim((string) $request->query('search', ''));
-        if ($search !== '') {
-            $query->where(function ($sub) use ($search) {
-                $sub->where('order_number', 'like', '%' . $search . '%')
-                    ->orWhere('customer_name', 'like', '%' . $search . '%')
-                    ->orWhere('customer_email', 'like', '%' . $search . '%');
-            });
+        $paymentStatus = trim((string) $request->query('payment_status', ''));
+        if ($paymentStatus !== '') {
+            $query->where('payment_status', $paymentStatus);
         }
 
-        $orders = $query->paginate(15)->withQueryString();
+        $orders = $query->paginate(20)->withQueryString();
 
-        return view('admin.orders.index', compact('orders', 'status', 'search'));
+        return view('admin.orders.index', compact('orders', 'search', 'status', 'paymentStatus'));
     }
 
     public function show(Order $order): View
     {
-        $order->load('items.product', 'user');
+        $order->load(['items.product', 'payments', 'user', 'inventoryMovements']);
 
         return view('admin.orders.show', compact('order'));
     }
 
-    public function updateStatus(UpdateOrderStatusRequest $request, Order $order): RedirectResponse
+    public function invoice(Order $order): View
     {
-        $validated = $request->validated();
-        $newStatus = $validated['status'];
+        $order->load(['items', 'latestPayment']);
 
-        try {
-            DB::transaction(function () use ($order, $newStatus, $validated) {
-                /** @var Order $lockedOrder */
-                $lockedOrder = Order::with('items')
-                    ->whereKey($order->id)
-                    ->lockForUpdate()
-                    ->firstOrFail();
+        return view('orders.invoice', compact('order'));
+    }
 
-                $stockDeducted = $lockedOrder->stock_deducted;
+    public function updateStatus(Request $request, Order $order): RedirectResponse
+    {
+        $validated = $request->validate([
+            'status' => ['required', Rule::in(Order::STATUSES)],
+            'payment_status' => ['nullable', Rule::in([
+                Order::PAYMENT_UNPAID,
+                Order::PAYMENT_PENDING,
+                Order::PAYMENT_PAID,
+                Order::PAYMENT_FAILED,
+                Order::PAYMENT_REFUNDED,
+            ])],
+            'cancellation_reason' => ['nullable', 'string', 'max:255'],
+        ]);
 
-                // Restore reserved stock once when cancelling an order
-                if ($newStatus === Order::STATUS_CANCELLED && $stockDeducted) {
-                    foreach ($lockedOrder->items as $item) {
-                        if ($item->product_id) {
-                            Product::whereKey($item->product_id)
-                                ->lockForUpdate()
-                                ->increment('stock_quantity', $item->quantity);
-                        }
-                    }
-                    $stockDeducted = false;
-                }
+        $previousStatus = $order->status;
+        $nextStatus = $validated['status'];
 
-                // Re-deduct stock atomically if reopening a previously cancelled order
-                if ($newStatus !== Order::STATUS_CANCELLED && ! $stockDeducted) {
-                    foreach ($lockedOrder->items as $item) {
-                        if (! $item->product_id) {
-                            continue;
-                        }
+        DB::transaction(function () use ($order, $validated, $nextStatus): void {
+            /** @var Order $locked */
+            $locked = Order::with('items')->where('id', $order->id)->lockForUpdate()->firstOrFail();
 
-                        $product = Product::whereKey($item->product_id)
-                            ->lockForUpdate()
-                            ->first();
-
-                        if (! $product) {
-                            continue;
-                        }
-
-                        if ($product->stock_quantity < $item->quantity) {
-                            throw new RuntimeException(
-                                "Cannot reopen order: insufficient stock for {$product->name} ({$product->stock_quantity} available)."
+            // Restore stock safely when transitioning into cancelled
+            if ($nextStatus === Order::STATUS_CANCELLED && $locked->stock_deducted) {
+                foreach ($locked->items as $item) {
+                    if ($item->product_id) {
+                        $product = Product::find($item->product_id);
+                        if ($product) {
+                            $this->inventory->adjust(
+                                $product,
+                                $item->quantity,
+                                InventoryMovement::REASON_ORDER_CANCELLATION,
+                                Auth::id(),
+                                $locked,
+                                "Admin cancelled {$locked->order_number}"
                             );
                         }
-
-                        $product->decrement('stock_quantity', $item->quantity);
                     }
-                    $stockDeducted = true;
                 }
+                $locked->stock_deducted = false;
+                $locked->cancelled_at = now();
+                $locked->cancellation_reason = $validated['cancellation_reason'] ?? 'Cancelled by administrator';
+            }
 
-                $updates = [
-                    'status' => $newStatus,
-                    'stock_deducted' => $stockDeducted,
-                ];
+            $locked->status = $nextStatus;
 
-                if (! empty($validated['payment_status'])) {
-                    $updates['payment_status'] = $validated['payment_status'];
-                } elseif ($newStatus === Order::STATUS_DELIVERED && $lockedOrder->payment_status === Order::PAYMENT_UNPAID) {
-                    $updates['payment_status'] = Order::PAYMENT_PAID;
-                }
+            if (! empty($validated['payment_status'])) {
+                $locked->payment_status = $validated['payment_status'];
+            }
 
-                $lockedOrder->update($updates);
-            });
-        } catch (RuntimeException $exception) {
-            return back()->with('error', $exception->getMessage());
+            $locked->save();
+        });
+
+        $updated = $order->fresh('items');
+        $emailNote = '';
+        if ($previousStatus !== $nextStatus) {
+            $sent = $this->mailer->sendOrderStatusUpdated($updated, $previousStatus);
+            $emailNote = $sent ? ' Customer notified via email.' : ' (Status email skipped — check SMTP configuration.)';
         }
 
-        return back()->with('success', "Order {$order->order_number} updated to " . ucfirst($newStatus) . '.');
+        return back()->with('success', "Order {$order->order_number} updated to " . ucfirst($nextStatus) . ".{$emailNote}");
     }
 }

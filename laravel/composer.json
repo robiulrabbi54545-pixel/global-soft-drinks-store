@@ -1,21 +1,21 @@
 {
     "name": "soif/global-soft-drinks-store",
     "type": "project",
-    "description": "Global Craft & Iconic Soft Drinks single-vendor e-commerce store built with Laravel 11+, Blade, Tailwind CSS, and Eloquent ORM.",
-    "keywords": ["laravel", "ecommerce", "soft-drinks", "blade", "tailwind"],
+    "description": "Global Soft Drinks Store (soif) — production-ready Laravel 13 e-commerce platform with PHP 8.5, MySQL 8.4 LTS, Bootstrap 5.3, Laravel Fortify, Vite 8, and Razorpay India + Cash on Delivery checkout.",
+    "keywords": ["laravel", "laravel-13", "ecommerce", "soft-drinks", "bootstrap-5", "mysql", "razorpay", "fortify"],
     "license": "MIT",
     "require": {
         "php": "^8.3",
-        "laravel/framework": "^11.31",
-        "laravel/tinker": "^2.9"
+        "laravel/fortify": "^1.26",
+        "laravel/framework": "^13.0",
+        "laravel/tinker": "^3.0"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
-        "laravel/pail": "^1.1",
-        "laravel/pint": "^1.18",
+        "laravel/pint": "^1.27",
         "mockery/mockery": "^1.6",
-        "nunomaduro/collision": "^8.1",
-        "phpunit/phpunit": "^11.0"
+        "nunomaduro/collision": "^8.6",
+        "phpunit/phpunit": "^12.0"
     },
     "autoload": {
         "psr-4": {
@@ -44,6 +44,10 @@
             "@php artisan key:generate --ansi",
             "@php -r \"file_exists('database/database.sqlite') || touch('database/database.sqlite');\"",
             "@php artisan migrate --graceful --ansi"
+        ],
+        "test": [
+            "@php artisan config:clear --ansi",
+            "@php artisan test"
         ]
     },
     "extra": {

@@ -21,6 +21,7 @@ class Product extends Model
         'category_id',
         'name',
         'slug',
+        'sku',
         'origin_country',
         'origin_code',
         'region',
@@ -35,7 +36,9 @@ class Product extends Model
         'accent_secondary_hex',
         'label_accent_hex',
         'price',
+        'sale_price',
         'stock_quantity',
+        'sales_count',
         'image_path',
         'is_featured',
         'is_active',
@@ -46,7 +49,9 @@ class Product extends Model
         return [
             'volume_ml' => 'integer',
             'price' => 'decimal:2',
+            'sale_price' => 'decimal:2',
             'stock_quantity' => 'integer',
+            'sales_count' => 'integer',
             'is_featured' => 'boolean',
             'is_active' => 'boolean',
         ];
@@ -60,6 +65,16 @@ class Product extends Model
     public function orderItems(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    public function images(): HasMany
+    {
+        return $this->hasMany(ProductImage::class)->orderByDesc('is_primary')->orderBy('sort_order');
+    }
+
+    public function inventoryMovements(): HasMany
+    {
+        return $this->hasMany(InventoryMovement::class)->latest();
     }
 
     public function scopeActive(Builder $query): Builder
@@ -90,6 +105,13 @@ class Product extends Model
             return Storage::disk('public')->url($this->image_path);
         }
 
+        if ($this->relationLoaded('images')) {
+            $primary = $this->images->first();
+            if ($primary && $primary->image_url) {
+                return $primary->image_url;
+            }
+        }
+
         $relativePath = 'images/drinks/' . $this->slug . '.png';
         if (file_exists(public_path($relativePath))) {
             return asset($relativePath);
@@ -98,11 +120,30 @@ class Product extends Model
         return null;
     }
 
+    public function getIsOnSaleAttribute(): bool
+    {
+        return $this->sale_price !== null
+            && (float) $this->sale_price > 0
+            && (float) $this->sale_price < (float) $this->price;
+    }
+
+    public function getEffectivePriceAttribute(): float
+    {
+        return $this->is_on_sale ? (float) $this->sale_price : (float) $this->price;
+    }
+
     public function getFormattedPriceAttribute(): string
     {
-        $symbol = (string) config('store.currency.symbol', '$');
+        $symbol = (string) config('store.currency.symbol', '₹');
 
         return $symbol . number_format((float) $this->price, 2);
+    }
+
+    public function getFormattedEffectivePriceAttribute(): string
+    {
+        $symbol = (string) config('store.currency.symbol', '₹');
+
+        return $symbol . number_format($this->effective_price, 2);
     }
 
     public function getContainerLabelAttribute(): string

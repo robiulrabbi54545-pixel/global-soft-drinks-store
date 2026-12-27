@@ -23,18 +23,21 @@
 
 @if ($imageUrl)
     <img
+        @if ($variant === 'hero') id="product-main-image" @endif
         src="{{ $imageUrl }}"
         alt="{{ $product->name }} — {{ $product->origin_country }} {{ $product->volume_ml }}ml {{ $product->container_label }}"
         referrerpolicy="no-referrer"
         @if (! $isHero) loading="lazy" @endif
-        class="{{ $isHero ? 'mx-auto h-[54vh] min-h-[360px] max-h-[640px] w-auto object-contain drop-shadow-[0_28px_38px_rgba(26,26,26,0.22)] select-none' : 'mx-auto h-full w-full object-contain p-4 drink-card-visual drop-shadow-[0_14px_20px_rgba(26,26,26,0.12)]' }}"
+        class="{{ $isHero ? 'img-fluid mx-auto d-block' : 'img-fluid mx-auto d-block' }}"
+        style="{{ $isHero ? 'max-height: 460px; object-fit: contain; filter: drop-shadow(0 22px 32px rgba(26,26,26,0.22));' : 'max-height: 240px; object-fit: contain; filter: drop-shadow(0 12px 18px rgba(26,26,26,0.12));' }}"
     >
 @else
     <svg
         viewBox="0 0 320 460"
         role="img"
         aria-label="{{ $product->name }} ({{ $product->origin_country }}, {{ $product->volume_ml }}ml {{ $product->container_label }})"
-        class="{{ $isHero ? 'mx-auto h-[54vh] min-h-[360px] max-h-[640px] w-auto select-none' : 'mx-auto h-full w-full max-h-[300px] p-3 drink-card-visual' }}"
+        class="mx-auto d-block"
+        style="{{ $isHero ? 'max-height: 440px; width: auto;' : 'max-height: 240px; width: auto;' }}"
         xmlns="http://www.w3.org/2000/svg"
     >
         <defs>

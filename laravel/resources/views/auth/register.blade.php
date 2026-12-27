@@ -1,97 +1,57 @@
 @extends('layouts.app')
 
-@section('title', 'Create Account — ' . config('store.name', 'soif'))
+@section('title', 'Create Account')
 
 @section('content')
-    <section class="mx-auto max-w-[480px] px-6 py-20 lg:py-28">
-        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#FF3B00]">Account</p>
-        <h1 class="mt-2 font-serif text-5xl font-light leading-none text-[#1A1A1A]">Create account</h1>
-        <p class="mt-3 text-sm text-[#5C5552]">Save checkout details and browse your complete order history.</p>
+<section class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-7 col-lg-5">
+            <div class="card border shadow-sm rounded-4 p-4 p-md-5 bg-white">
+                <p class="small text-uppercase fw-bold text-soif tracking-editorial mb-2">Account</p>
+                <h1 class="font-serif display-5 fw-bold mb-2">Create account</h1>
+                <p class="text-muted small mb-4">Save checkout details and browse your complete order history.</p>
 
-        <form action="{{ route('register.store') }}" method="POST" class="mt-8 space-y-5">
-            @csrf
+                <form action="{{ route('register.store') }}" method="POST">
+                    @csrf
 
-            <div>
-                <label for="reg-name" class="block text-xs font-semibold uppercase tracking-[0.1em] text-[#1A1A1A]">Full Name</label>
-                <input
-                    id="reg-name"
-                    type="text"
-                    name="name"
-                    value="{{ old('name') }}"
-                    required
-                    autofocus
-                    class="mt-2 w-full rounded-sm border border-[#D4CCC6] bg-white px-4 py-3 text-sm text-[#1A1A1A] focus:border-[#1A1A1A] focus:outline-none"
-                >
-                @error('name')
-                    <p class="mt-1.5 text-xs text-[#991B1B]">{{ $message }}</p>
-                @enderror
+                    <div class="mb-3">
+                        <label for="reg-name" class="form-label small fw-semibold text-uppercase">Full Name</label>
+                        <input id="reg-name" type="text" name="name" value="{{ old('name') }}" required autofocus autocomplete="name" class="form-control @error('name') is-invalid @enderror">
+                        @error('name') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="reg-email" class="form-label small fw-semibold text-uppercase">Email Address</label>
+                        <input id="reg-email" type="email" name="email" value="{{ old('email') }}" required autocomplete="email" class="form-control @error('email') is-invalid @enderror">
+                        @error('email') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="reg-phone" class="form-label small fw-semibold text-uppercase">Phone (Optional)</label>
+                        <input id="reg-phone" type="tel" name="phone" value="{{ old('phone') }}" autocomplete="tel" class="form-control @error('phone') is-invalid @enderror">
+                        @error('phone') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="reg-password" class="form-label small fw-semibold text-uppercase">Password</label>
+                        <input id="reg-password" type="password" name="password" required autocomplete="new-password" class="form-control @error('password') is-invalid @enderror">
+                        @error('password') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="reg-password-confirm" class="form-label small fw-semibold text-uppercase">Confirm Password</label>
+                        <input id="reg-password-confirm" type="password" name="password_confirmation" required autocomplete="new-password" class="form-control">
+                    </div>
+
+                    <button type="submit" class="btn btn-soif-dark w-100 rounded-pill py-2">Create Account</button>
+                </form>
+
+                <p class="text-center small text-muted mt-4 mb-0 pt-3 border-top">
+                    Already have an account?
+                    <a href="{{ route('login') }}" class="fw-semibold text-dark text-decoration-underline">Sign in</a>
+                </p>
             </div>
-
-            <div>
-                <label for="reg-email" class="block text-xs font-semibold uppercase tracking-[0.1em] text-[#1A1A1A]">Email Address</label>
-                <input
-                    id="reg-email"
-                    type="email"
-                    name="email"
-                    value="{{ old('email') }}"
-                    required
-                    class="mt-2 w-full rounded-sm border border-[#D4CCC6] bg-white px-4 py-3 text-sm text-[#1A1A1A] focus:border-[#1A1A1A] focus:outline-none"
-                >
-                @error('email')
-                    <p class="mt-1.5 text-xs text-[#991B1B]">{{ $message }}</p>
-                @enderror
-            </div>
-
-            <div>
-                <label for="reg-phone" class="block text-xs font-semibold uppercase tracking-[0.1em] text-[#1A1A1A]">Phone (Optional)</label>
-                <input
-                    id="reg-phone"
-                    type="tel"
-                    name="phone"
-                    value="{{ old('phone') }}"
-                    class="mt-2 w-full rounded-sm border border-[#D4CCC6] bg-white px-4 py-3 text-sm text-[#1A1A1A] focus:border-[#1A1A1A] focus:outline-none"
-                >
-                @error('phone')
-                    <p class="mt-1.5 text-xs text-[#991B1B]">{{ $message }}</p>
-                @enderror
-            </div>
-
-            <div>
-                <label for="reg-password" class="block text-xs font-semibold uppercase tracking-[0.1em] text-[#1A1A1A]">Password</label>
-                <input
-                    id="reg-password"
-                    type="password"
-                    name="password"
-                    required
-                    class="mt-2 w-full rounded-sm border border-[#D4CCC6] bg-white px-4 py-3 text-sm text-[#1A1A1A] focus:border-[#1A1A1A] focus:outline-none"
-                >
-                @error('password')
-                    <p class="mt-1.5 text-xs text-[#991B1B]">{{ $message }}</p>
-                @enderror
-            </div>
-
-            <div>
-                <label for="reg-password-confirm" class="block text-xs font-semibold uppercase tracking-[0.1em] text-[#1A1A1A]">Confirm Password</label>
-                <input
-                    id="reg-password-confirm"
-                    type="password"
-                    name="password_confirmation"
-                    required
-                    class="mt-2 w-full rounded-sm border border-[#D4CCC6] bg-white px-4 py-3 text-sm text-[#1A1A1A] focus:border-[#1A1A1A] focus:outline-none"
-                >
-            </div>
-
-            <button
-                type="submit"
-                class="w-full rounded-full bg-[#1A1A1A] py-3.5 text-xs font-semibold uppercase tracking-[0.14em] text-white transition-colors hover:bg-[#FF3B00]"
-            >
-                Create Account
-            </button>
-        </form>
-
-        <p class="mt-8 text-center text-xs text-[#5C5552]">
-            Already have an account?
-            <a href="{{ route('login') }}" class="font-semibold text-[#1A1A1A] underline underline-offset-4 hover:text-[#FF3B00]">Sign in</a>
-        </p>
-    </section>
+        </div>
+    </div>
+</section>
 @endsection

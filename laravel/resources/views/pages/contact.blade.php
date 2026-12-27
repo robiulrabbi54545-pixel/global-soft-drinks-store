@@ -1,104 +1,71 @@
 @extends('layouts.app')
 
-@section('title', 'Contact Us — ' . config('store.name', 'soif'))
+@section('title', 'Contact Us')
 @section('meta_description', 'Get in touch with questions about orders, stock requests, or drink sourcing.')
 
 @section('content')
-    <section class="mx-auto max-w-[1040px] px-6 py-20 lg:px-12 lg:py-28">
-        <div class="grid gap-14 lg:grid-cols-12">
-            <div class="lg:col-span-5">
-                <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#FF3B00]">Contact</p>
-                <h1 class="mt-3 font-serif text-[clamp(2.5rem,4.5vw,3.75rem)] font-light leading-[1.04] text-[#1A1A1A]">
-                    Ask us anything about the cellar.
-                </h1>
-                <p class="mt-5 text-sm leading-relaxed text-[#5C5552]">
-                    Looking for a restock update, case quantity inquiry, or assistance with an order? Send a message using this form or email us directly.
-                </p>
+<section class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="row g-5 align-items-start">
+                <div class="col-lg-5">
+                    <p class="small text-uppercase fw-bold text-soif tracking-editorial mb-2">Contact</p>
+                    <h1 class="editorial-section-title mb-3">Ask us anything about the cellar.</h1>
+                    <p class="small text-muted mb-4">
+                        Looking for a restock update, case quantity inquiry, or assistance with an order? Send a message using this form or email us directly.
+                    </p>
 
-                <div class="mt-8 pt-6 border-t border-[#E8E2DE] text-sm">
-                    <p class="text-xs font-semibold uppercase tracking-[0.12em] text-[#1A1A1A]">Support Email</p>
-                    <a
-                        href="mailto:{{ config('store.support_email') }}"
-                        class="mt-1 inline-block text-[#5C5552] hover:text-[#FF3B00] transition-colors"
-                    >
-                        {{ config('store.support_email') }}
-                    </a>
+                    <div class="border-top pt-4 small">
+                        <div class="text-uppercase fw-bold text-dark mb-1">Support Email</div>
+                        <a href="mailto:{{ config('store.support_email') }}" class="text-soif fw-semibold text-decoration-none">
+                            {{ config('store.support_email') }}
+                        </a>
+                        @if (config('store.support_phone'))
+                            <div class="text-uppercase fw-bold text-dark mt-3 mb-1">Phone</div>
+                            <div class="text-muted">{{ config('store.support_phone') }}</div>
+                        @endif
+                    </div>
+                </div>
+
+                <div class="col-lg-7">
+                    <div class="card border rounded-4 bg-white p-4 p-md-5">
+                        <form action="{{ route('pages.contact.store') }}" method="POST">
+                            @csrf
+
+                            <div class="row g-3">
+                                <div class="col-sm-6">
+                                    <label for="contact-name" class="form-label small fw-semibold text-uppercase">Full Name</label>
+                                    <input id="contact-name" type="text" name="name" value="{{ old('name') }}" required class="form-control @error('name') is-invalid @enderror">
+                                    @error('name') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                </div>
+
+                                <div class="col-sm-6">
+                                    <label for="contact-email" class="form-label small fw-semibold text-uppercase">Email Address</label>
+                                    <input id="contact-email" type="email" name="email" value="{{ old('email') }}" required class="form-control @error('email') is-invalid @enderror">
+                                    @error('email') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                </div>
+
+                                <div class="col-12">
+                                    <label for="contact-subject" class="form-label small fw-semibold text-uppercase">Subject</label>
+                                    <input id="contact-subject" type="text" name="subject" value="{{ old('subject') }}" required class="form-control @error('subject') is-invalid @enderror">
+                                    @error('subject') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                </div>
+
+                                <div class="col-12">
+                                    <label for="contact-message" class="form-label small fw-semibold text-uppercase">Message</label>
+                                    <textarea id="contact-message" name="message" rows="5" required class="form-control @error('message') is-invalid @enderror">{{ old('message') }}</textarea>
+                                    @error('message') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                </div>
+
+                                <div class="col-12">
+                                    <button type="submit" class="btn btn-soif-dark rounded-pill px-5 py-2">Send Message</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
                 </div>
             </div>
-
-            <div class="lg:col-span-7">
-                <form action="{{ route('pages.contact.store') }}" method="POST" class="space-y-6">
-                    @csrf
-
-                    <div class="grid gap-6 sm:grid-cols-2">
-                        <div>
-                            <label for="contact-name" class="block text-xs font-semibold uppercase tracking-[0.1em] text-[#1A1A1A]">Full Name</label>
-                            <input
-                                id="contact-name"
-                                type="text"
-                                name="name"
-                                value="{{ old('name') }}"
-                                required
-                                class="mt-2 w-full rounded-sm border border-[#D4CCC6] bg-white px-4 py-3 text-sm text-[#1A1A1A] focus:border-[#1A1A1A] focus:outline-none"
-                            >
-                            @error('name')
-                                <p class="mt-1.5 text-xs text-[#991B1B]">{{ $message }}</p>
-                            @enderror
-                        </div>
-
-                        <div>
-                            <label for="contact-email" class="block text-xs font-semibold uppercase tracking-[0.1em] text-[#1A1A1A]">Email Address</label>
-                            <input
-                                id="contact-email"
-                                type="email"
-                                name="email"
-                                value="{{ old('email') }}"
-                                required
-                                class="mt-2 w-full rounded-sm border border-[#D4CCC6] bg-white px-4 py-3 text-sm text-[#1A1A1A] focus:border-[#1A1A1A] focus:outline-none"
-                            >
-                            @error('email')
-                                <p class="mt-1.5 text-xs text-[#991B1B]">{{ $message }}</p>
-                            @enderror
-                        </div>
-                    </div>
-
-                    <div>
-                        <label for="contact-subject" class="block text-xs font-semibold uppercase tracking-[0.1em] text-[#1A1A1A]">Subject</label>
-                        <input
-                            id="contact-subject"
-                            type="text"
-                            name="subject"
-                            value="{{ old('subject') }}"
-                            required
-                            class="mt-2 w-full rounded-sm border border-[#D4CCC6] bg-white px-4 py-3 text-sm text-[#1A1A1A] focus:border-[#1A1A1A] focus:outline-none"
-                        >
-                        @error('subject')
-                            <p class="mt-1.5 text-xs text-[#991B1B]">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <div>
-                        <label for="contact-message" class="block text-xs font-semibold uppercase tracking-[0.1em] text-[#1A1A1A]">Message</label>
-                        <textarea
-                            id="contact-message"
-                            name="message"
-                            rows="5"
-                            required
-                            class="mt-2 w-full rounded-sm border border-[#D4CCC6] bg-white px-4 py-3 text-sm text-[#1A1A1A] focus:border-[#1A1A1A] focus:outline-none"
-                        >{{ old('message') }}</textarea>
-                        @error('message')
-                            <p class="mt-1.5 text-xs text-[#991B1B]">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <button
-                        type="submit"
-                        class="rounded-full bg-[#1A1A1A] px-8 py-3.5 text-xs font-semibold uppercase tracking-[0.14em] text-white transition-colors hover:bg-[#FF3B00]"
-                    >
-                        Send Message
-                    </button>
-                </form>
-            </div>
         </div>
-    </section>
+    </div>
+</section>
 @endsection

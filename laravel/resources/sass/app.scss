@@ -1,0 +1,410 @@
+// Global Soft Drinks Store (soif) — Bootstrap 5.3 + Editorial Citrus Palette
+$soif-primary: #FF3B00;
+$soif-peach: #FBE3D6;
+$soif-cream: #FAF8F6;
+$soif-ink: #1A1A1A;
+$soif-cobalt: #1B3BF5;
+$soif-border: #E8E1DC;
+$soif-muted: #6C6560;
+
+$primary: $soif-primary;
+$secondary: $soif-ink;
+$body-bg: $soif-cream;
+$body-color: $soif-ink;
+$border-color: $soif-border;
+$link-color: $soif-ink;
+$link-hover-color: $soif-primary;
+$font-family-sans-serif: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+$headings-font-family: 'Cormorant Garamond', Georgia, serif;
+$border-radius: 0.75rem;
+$border-radius-lg: 1.25rem;
+$border-radius-sm: 0.5rem;
+$enable-negative-margins: true;
+
+@import "bootstrap/scss/bootstrap";
+@import "bootstrap-icons/font/bootstrap-icons.css";
+
+:root {
+    --soif-primary: #{$soif-primary};
+    --soif-peach: #{$soif-peach};
+    --soif-cream: #{$soif-cream};
+    --soif-ink: #{$soif-ink};
+    --soif-cobalt: #{$soif-cobalt};
+    --soif-border: #{$soif-border};
+    --soif-muted: #{$soif-muted};
+}
+
+body {
+    background-color: var(--soif-cream);
+    color: var(--soif-ink);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+}
+
+.font-serif {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+}
+
+.font-sans {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.text-soif {
+    color: var(--soif-primary) !important;
+}
+
+.bg-soif-peach {
+    background-color: var(--soif-peach) !important;
+}
+
+.bg-soif-cream {
+    background-color: var(--soif-cream) !important;
+}
+
+.bg-soif-ink {
+    background-color: var(--soif-ink) !important;
+}
+
+.btn-soif {
+    background-color: var(--soif-primary);
+    border-color: var(--soif-primary);
+    color: #fff;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    transition: transform 0.15s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+
+    &:hover, &:focus {
+        background-color: #d93200;
+        border-color: #d93200;
+        color: #fff;
+        transform: translateY(-1px);
+        box-shadow: 0 8px 20px rgba(255, 59, 0, 0.22);
+    }
+}
+
+.btn-soif-dark {
+    background-color: var(--soif-ink);
+    border-color: var(--soif-ink);
+    color: #fff;
+    font-weight: 600;
+
+    &:hover, &:focus {
+        background-color: var(--soif-primary);
+        border-color: var(--soif-primary);
+        color: #fff;
+    }
+}
+
+.btn-soif-outline {
+    border: 1.5px solid var(--soif-ink);
+    color: var(--soif-ink);
+    background: transparent;
+    font-weight: 600;
+
+    &:hover, &:focus {
+        background-color: var(--soif-ink);
+        color: #fff;
+    }
+}
+
+.navbar-soif {
+    background-color: rgba(250, 248, 246, 0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--soif-border);
+}
+
+.brand-wordmark {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-weight: 700;
+    font-size: 2rem;
+    letter-spacing: -0.04em;
+    color: var(--soif-primary);
+    line-height: 1;
+    text-decoration: none;
+
+    &:hover {
+        color: var(--soif-ink);
+    }
+}
+
+.hero-editorial {
+    background: linear-gradient(135deg, var(--soif-peach) 0%, #FFF3EC 55%, #FAF8F6 100%);
+    border: 1px solid #F0D5C5;
+    border-radius: 1.5rem;
+    position: relative;
+    overflow: hidden;
+}
+
+.hero-display {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: clamp(2.8rem, 6vw, 5rem);
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+    font-weight: 700;
+}
+
+.product-card {
+    border: 1px solid var(--soif-border);
+    border-radius: 1rem;
+    background: #fff;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+
+    &:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 18px 35px rgba(26, 26, 26, 0.08);
+        border-color: #d8cdc6;
+    }
+}
+
+.product-stage {
+    aspect-ratio: 4 / 5;
+    border-radius: 0.85rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    padding: 1rem;
+
+    img {
+        max-height: 100%;
+        max-width: 100%;
+        object-fit: contain;
+        transition: transform 0.35s ease;
+    }
+
+    &:hover img {
+        transform: scale(1.04);
+    }
+}
+
+.drink-svg-stage svg {
+    max-height: 100%;
+    width: auto;
+    filter: drop-shadow(0 16px 24px rgba(26, 26, 26, 0.16));
+}
+
+.category-tile {
+    border: 1px solid var(--soif-border);
+    border-radius: 1rem;
+    background: #fff;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+    text-decoration: none;
+    color: var(--soif-ink);
+
+    &:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 24px rgba(26, 26, 26, 0.07);
+        color: var(--soif-ink);
+    }
+}
+
+.price-strike {
+    color: var(--soif-muted);
+    text-decoration: line-through;
+    font-size: 0.875em;
+}
+
+.benefit-card {
+    background: #fff;
+    border: 1px solid var(--soif-border);
+    border-radius: 1rem;
+}
+
+.promo-band {
+    background: linear-gradient(120deg, #1A1A1A 0%, #2C211D 100%);
+    color: #fff;
+    border-radius: 1.5rem;
+}
+
+.site-footer {
+    background-color: #161413;
+    color: #E7DFDA;
+
+    a {
+        color: #CFC6C0;
+        text-decoration: none;
+
+        &:hover {
+            color: var(--soif-primary);
+        }
+    }
+}
+
+// Admin Panel Styles
+.admin-shell {
+    min-height: 100vh;
+    background-color: #F4F1EE;
+}
+
+.admin-sidebar {
+    width: 260px;
+    background-color: #1A1A1A;
+    color: #EAE4E0;
+    min-height: 100vh;
+    position: sticky;
+    top: 0;
+
+    .nav-link {
+        color: #C7BEB8;
+        border-radius: 0.6rem;
+        padding: 0.6rem 0.9rem;
+        font-weight: 500;
+        font-size: 0.92rem;
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+
+        &:hover {
+            background-color: rgba(255, 255, 255, 0.07);
+            color: #fff;
+        }
+
+        &.active {
+            background-color: var(--soif-primary);
+            color: #fff;
+        }
+    }
+}
+
+.stat-card {
+    background: #fff;
+    border: 1px solid var(--soif-border);
+    border-radius: 1rem;
+}
+
+.status-badge {
+    font-size: 0.72rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    font-weight: 700;
+    padding: 0.35em 0.7em;
+    border-radius: 999px;
+}
+
+// Editorial hero atmospheric radial citrus gradient & grain overlay
+.editorial-hero-canvas {
+    position: relative;
+    overflow: hidden;
+    background-color: var(--hero-accent, var(--soif-primary));
+    background-image:
+        radial-gradient(
+            ellipse 68% 58% at 50% 62%,
+            var(--hero-secondary, var(--soif-peach)) 0%,
+            color-mix(in srgb, var(--hero-secondary, var(--soif-peach)) 82%, var(--hero-accent, var(--soif-primary))) 34%,
+            color-mix(in srgb, var(--hero-accent, var(--soif-primary)) 88%, #FFFFFF) 68%,
+            var(--hero-accent, var(--soif-primary)) 100%
+        ),
+        linear-gradient(
+            180deg,
+            var(--hero-accent, var(--soif-primary)) 0%,
+            var(--hero-accent, var(--soif-primary)) 42%,
+            var(--hero-secondary, var(--soif-peach)) 94%,
+            #FFFFFF 100%
+        );
+
+    &::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.08;
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+        background-repeat: repeat;
+        mix-blend-mode: multiply;
+        z-index: 1;
+    }
+}
+
+.editorial-hero-content {
+    position: relative;
+    z-index: 2;
+}
+
+.editorial-display-title {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: clamp(3rem, 5.8vw, 5.25rem);
+    line-height: 0.94;
+    letter-spacing: -0.02em;
+    font-weight: 400;
+}
+
+.editorial-section-title {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: clamp(2rem, 3.6vw, 3.1rem);
+    line-height: 1.08;
+    font-weight: 400;
+}
+
+.oval-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 9999px;
+    border: 1px solid currentColor;
+    padding: 0.78rem 1.85rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 180ms ease;
+
+    &:hover {
+        transform: translateY(-1px);
+    }
+}
+
+.origin-seal {
+    background-color: #00843D;
+    color: #fff;
+    border-radius: 0.2rem;
+    padding: 0.45rem 0.65rem;
+    line-height: 1;
+    text-align: center;
+}
+
+.tracking-editorial {
+    letter-spacing: 0.12em;
+}
+
+.tabular-figures {
+    font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 992px) {
+    .promo-stats-col {
+        border-top: 0 !important;
+        border-left: 1px solid rgba(255, 255, 255, 0.16) !important;
+    }
+
+    .specs-col {
+        border-left: 1px solid var(--soif-border);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .oval-cta,
+    .product-card,
+    .category-tile,
+    .btn-soif {
+        transition: none;
+    }
+}
+
+@media print {
+    .no-print {
+        display: none !important;
+    }
+
+    body {
+        background: #fff !important;
+    }
+
+    .invoice-sheet {
+        box-shadow: none !important;
+        border: 0 !important;
+    }
+}

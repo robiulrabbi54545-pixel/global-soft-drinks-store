@@ -1,23 +1,26 @@
 <?php
 
 return [
-    /*
-    |--------------------------------------------------------------------------
-    | Storefront Branding & Commerce Settings
-    |--------------------------------------------------------------------------
-    */
     'name' => env('STORE_NAME', 'soif'),
+    'legal_name' => env('STORE_LEGAL_NAME', 'Global Soft Drinks Store'),
     'tagline' => env('STORE_TAGLINE', 'We bottled the world.'),
     'support_email' => env('STORE_SUPPORT_EMAIL', 'support@example.com'),
+    'support_phone' => env('STORE_SUPPORT_PHONE', ''),
+    'address' => env('STORE_ADDRESS', ''),
 
     'currency' => [
-        'code' => env('STORE_CURRENCY_CODE', 'USD'),
-        'symbol' => env('STORE_CURRENCY_SYMBOL', '$'),
+        'code' => env('STORE_CURRENCY_CODE', 'INR'),
+        'symbol' => env('STORE_CURRENCY_SYMBOL', '₹'),
     ],
 
     'shipping' => [
-        'delivery_fee' => (float) env('STORE_DELIVERY_FEE', 4.99),
-        'free_delivery_threshold' => (float) env('STORE_FREE_DELIVERY_THRESHOLD', 40.00),
+        'delivery_fee' => (float) env('STORE_DELIVERY_FEE', 49.00),
+        'free_delivery_threshold' => (float) env('STORE_FREE_DELIVERY_THRESHOLD', 999.00),
+    ],
+
+    'tax' => [
+        'rate' => (float) env('STORE_TAX_RATE', 0.0),
+        'label' => env('STORE_TAX_LABEL', 'GST'),
     ],
 
     'inventory' => [

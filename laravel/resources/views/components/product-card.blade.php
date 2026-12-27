@@ -1,60 +1,50 @@
 @props(['product'])
 
-<article class="group flex flex-col">
-    <a
-        href="{{ route('shop.show', $product->slug) }}"
-        class="relative flex aspect-[3/4] w-full items-center justify-center overflow-hidden rounded-sm transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1A1A1A]"
-        style="background: radial-gradient(ellipse 80% 75% at 50% 62%, {{ $product->accent_secondary_hex }} 0%, color-mix(in srgb, {{ $product->accent_secondary_hex }} 65%, #FFFFFF) 65%, #F8F6F4 100%);"
-        aria-label="View {{ $product->name }} from {{ $product->origin_country }}"
-    >
-        <x-drink-visual :product="$product" variant="card" />
+<div class="card product-card h-100 p-2">
+    <a href="{{ route('shop.show', $product->slug) }}" class="text-decoration-none">
+        <div class="product-stage drink-svg-stage" style="background: linear-gradient(155deg, {{ $product->accent_secondary_hex ?: '#FBE3D6' }} 0%, #FFFFFF 100%);">
+            @if($product->is_on_sale)
+                <span class="badge bg-primary position-absolute top-0 start-0 m-2">SALE</span>
+            @endif
+            @if($product->stock_quantity <= 0)
+                <span class="badge bg-dark position-absolute top-0 end-0 m-2">Sold Out</span>
+            @elseif($product->isLowStock())
+                <span class="badge bg-warning text-dark position-absolute top-0 end-0 m-2">Low Stock</span>
+            @endif
+            <x-drink-visual :product="$product" variant="card" />
+        </div>
     </a>
 
-    <div class="mt-4 flex flex-1 flex-col">
-        <div class="flex items-center justify-between gap-2 text-xs text-[#5C5552]">
-            <span class="truncate">{{ $product->origin_country }} · {{ $product->volume_ml }} ml · {{ $product->container_label }}</span>
-            @if ($product->stock_quantity === 0)
-                <span class="shrink-0 font-medium text-[#991B1B]">Sold out</span>
-            @elseif ($product->isLowStock())
-                <span class="shrink-0 font-medium text-[#B45309]">Low stock</span>
+    <div class="card-body d-flex flex-column px-2 pb-2 pt-3">
+        <div class="d-flex justify-content-between align-items-center small text-muted mb-1">
+            <span>{{ $product->origin_country }} &middot; {{ $product->volume_ml }}ml</span>
+            <span class="badge bg-light text-dark border">{{ $product->origin_code }}</span>
+        </div>
+
+        <h3 class="h6 fw-bold mb-1">
+            <a href="{{ route('shop.show', $product->slug) }}" class="text-decoration-none text-dark">{{ $product->name }}</a>
+        </h3>
+        <p class="small text-muted mb-3 flex-grow-1">{{ $product->short_tagline }}</p>
+
+        <div class="d-flex align-items-center justify-content-between gap-2 mt-auto">
+            <div>
+                <span class="fw-bold fs-6">{{ $product->formatted_effective_price }}</span>
+                @if($product->is_on_sale)
+                    <span class="price-strike ms-1">{{ $product->formatted_price }}</span>
+                @endif
+            </div>
+
+            @if($product->stock_quantity > 0)
+                <form action="{{ route('cart.add', $product->slug) }}" method="POST">
+                    @csrf
+                    <input type="hidden" name="quantity" value="1">
+                    <button type="submit" class="btn btn-sm btn-soif-dark px-3">
+                        <i class="bi bi-bag-plus me-1"></i>Add
+                    </button>
+                </form>
+            @else
+                <button type="button" class="btn btn-sm btn-outline-secondary" disabled>Out of Stock</button>
             @endif
         </div>
-
-        <div class="mt-1.5 flex items-baseline justify-between gap-3">
-            <h3 class="font-serif text-[1.45rem] font-medium leading-tight text-[#1A1A1A]">
-                <a href="{{ route('shop.show', $product->slug) }}" class="hover:underline underline-offset-4">
-                    {{ $product->name }}
-                </a>
-            </h3>
-            <span class="shrink-0 text-sm font-semibold tabular-nums text-[#1A1A1A]">
-                {{ $product->formatted_price }}
-            </span>
-        </div>
-
-        <p class="mt-1 line-clamp-1 text-xs text-[#5C5552]">
-            {{ ucfirst(strtolower($product->flavor_subtitle)) }}
-        </p>
-
-        <div class="mt-4 pt-3 border-t border-[#E8E2DE] flex items-center justify-between gap-3">
-            <a
-                href="{{ route('shop.show', $product->slug) }}"
-                class="text-xs font-medium text-[#1A1A1A] hover:text-[#FF3B00] transition-colors whitespace-nowrap"
-            >
-                Tasting notes
-            </a>
-
-            <form action="{{ route('cart.add', $product->slug) }}" method="POST" class="shrink-0">
-                @csrf
-                <input type="hidden" name="quantity" value="1">
-                <button
-                    type="submit"
-                    @disabled($product->stock_quantity === 0)
-                    class="rounded-full border border-[#1A1A1A] px-4 py-1.5 text-[11px] font-semibold tracking-[0.08em] uppercase text-[#1A1A1A] transition-colors duration-150 hover:bg-[#1A1A1A] hover:text-white disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF3B00]"
-                    aria-label="Add {{ $product->name }} to bag"
-                >
-                    {{ $product->stock_quantity === 0 ? 'Unavailable' : 'Add' }}
-                </button>
-            </form>
-        </div>
     </div>
-</article>
+</div>

@@ -1,97 +1,100 @@
-@php
-    $storeName = strtolower((string) config('store.name', 'soif'));
-@endphp
-
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', 'Admin — ' . config('store.name', 'soif'))</title>
-
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="robots" content="noindex, nofollow">
+    <title>@yield('title', 'Admin Panel') — {{ config('store.legal_name', 'Global Soft Drinks Store') }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    @vite(['resources/sass/app.scss', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-[#FAF8F6] text-[#1A1A1A] antialiased" x-data="{ sidebarOpen: false }">
-    <div class="min-h-screen lg:flex">
-        {{-- Sidebar --}}
-        <aside
-            class="fixed inset-y-0 left-0 z-40 w-64 border-r border-[#E8E2DE] bg-white flex flex-col transition-transform duration-200 lg:static lg:translate-x-0"
-            :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
-        >
-            <div class="px-6 py-6 border-b border-[#E8E2DE] flex items-center justify-between">
-                <a href="{{ route('admin.dashboard') }}" class="font-serif text-3xl font-medium leading-none tracking-[-0.04em] text-[#1A1A1A]">
-                    {{ $storeName }}
-                </a>
-                <span class="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#FF3B00]">Admin</span>
-            </div>
+<body class="admin-shell">
+    <div class="d-flex">
+        {{-- Desktop Sidebar --}}
+        <aside class="admin-sidebar d-none d-lg-flex flex-column p-3 no-print">
+            <a href="{{ route('admin.dashboard') }}" class="brand-wordmark text-white mb-1 px-2">{{ config('store.name', 'soif') }}<span class="text-primary">.</span></a>
+            <div class="small text-secondary px-2 mb-4">Admin Console</div>
 
-            <nav aria-label="Admin" class="flex-1 px-4 py-6 space-y-1 text-sm font-medium">
-                <a
-                    href="{{ route('admin.dashboard') }}"
-                    class="block rounded-sm px-3 py-2.5 transition-colors {{ request()->routeIs('admin.dashboard') ? 'bg-[#1A1A1A] text-white' : 'text-[#5C5552] hover:bg-[#F5F2EF] hover:text-[#1A1A1A]' }}"
-                >
-                    Dashboard
-                </a>
-                <a
-                    href="{{ route('admin.products.index') }}"
-                    class="block rounded-sm px-3 py-2.5 transition-colors {{ request()->routeIs('admin.products.*') ? 'bg-[#1A1A1A] text-white' : 'text-[#5C5552] hover:bg-[#F5F2EF] hover:text-[#1A1A1A]' }}"
-                >
-                    Products
-                </a>
-                <a
-                    href="{{ route('admin.categories.index') }}"
-                    class="block rounded-sm px-3 py-2.5 transition-colors {{ request()->routeIs('admin.categories.*') ? 'bg-[#1A1A1A] text-white' : 'text-[#5C5552] hover:bg-[#F5F2EF] hover:text-[#1A1A1A]' }}"
-                >
-                    Categories
-                </a>
-                <a
-                    href="{{ route('admin.orders.index') }}"
-                    class="block rounded-sm px-3 py-2.5 transition-colors {{ request()->routeIs('admin.orders.*') ? 'bg-[#1A1A1A] text-white' : 'text-[#5C5552] hover:bg-[#F5F2EF] hover:text-[#1A1A1A]' }}"
-                >
-                    Orders
-                </a>
+            <nav class="nav flex-column gap-1 flex-grow-1">
+                <a class="nav-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}" href="{{ route('admin.dashboard') }}"><i class="bi bi-speedometer2"></i>Dashboard</a>
+                <a class="nav-link {{ request()->routeIs('admin.products.*') ? 'active' : '' }}" href="{{ route('admin.products.index') }}"><i class="bi bi-cup-straw"></i>Products</a>
+                <a class="nav-link {{ request()->routeIs('admin.categories.*') ? 'active' : '' }}" href="{{ route('admin.categories.index') }}"><i class="bi bi-grid"></i>Categories</a>
+                <a class="nav-link {{ request()->routeIs('admin.orders.*') ? 'active' : '' }}" href="{{ route('admin.orders.index') }}"><i class="bi bi-receipt"></i>Orders</a>
+                <a class="nav-link {{ request()->routeIs('admin.customers.*') ? 'active' : '' }}" href="{{ route('admin.customers.index') }}"><i class="bi bi-people"></i>Customers</a>
+                <a class="nav-link {{ request()->routeIs('admin.inventory.*') ? 'active' : '' }}" href="{{ route('admin.inventory.index') }}"><i class="bi bi-boxes"></i>Inventory</a>
+                <a class="nav-link {{ request()->routeIs('admin.coupons.*') ? 'active' : '' }}" href="{{ route('admin.coupons.index') }}"><i class="bi bi-ticket-perforated"></i>Coupons</a>
+                <a class="nav-link {{ request()->routeIs('admin.messages.*') ? 'active' : '' }}" href="{{ route('admin.messages.index') }}"><i class="bi bi-envelope"></i>Messages</a>
+                <a class="nav-link {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}" href="{{ route('admin.settings.edit') }}"><i class="bi bi-gear"></i>Settings</a>
             </nav>
 
-            <div class="border-t border-[#E8E2DE] px-6 py-5 space-y-3 text-xs">
-                <a href="{{ route('home') }}" class="block text-[#5C5552] hover:text-[#1A1A1A]">
-                    &larr; View Storefront
-                </a>
+            <div class="border-top border-secondary border-opacity-25 pt-3 mt-3 d-grid gap-2">
+                <a href="{{ route('home') }}" class="btn btn-sm btn-outline-light"><i class="bi bi-shop me-1"></i>View Storefront</a>
                 <form action="{{ route('logout') }}" method="POST">
                     @csrf
-                    <button type="submit" class="text-[#5C5552] hover:text-[#991B1B]">
-                        Sign out ({{ auth()->user()->name }})
-                    </button>
+                    <button type="submit" class="btn btn-sm btn-danger w-100"><i class="bi bi-box-arrow-right me-1"></i>Sign Out</button>
                 </form>
             </div>
         </aside>
 
-        <div class="flex-1 flex flex-col min-w-0">
-            {{-- Mobile Topbar --}}
-            <header class="lg:hidden sticky top-0 z-30 flex items-center justify-between border-b border-[#E8E2DE] bg-white px-5 py-4">
-                <a href="{{ route('admin.dashboard') }}" class="font-serif text-2xl font-medium tracking-[-0.04em]">{{ $storeName }}</a>
-                <button
-                    type="button"
-                    @click="sidebarOpen = !sidebarOpen"
-                    class="rounded-sm border border-[#D4CCC6] px-3 py-1.5 text-xs font-medium"
-                >
-                    Menu
-                </button>
+        {{-- Offcanvas Mobile Sidebar --}}
+        <div class="offcanvas offcanvas-start bg-dark text-white no-print" tabindex="-1" id="adminOffcanvas" aria-labelledby="adminOffcanvasLabel">
+            <div class="offcanvas-header">
+                <h5 class="offcanvas-title font-serif" id="adminOffcanvasLabel">{{ config('store.name', 'soif') }}. Admin</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+            </div>
+            <div class="offcanvas-body d-flex flex-column gap-1">
+                <a class="btn btn-sm text-start text-white {{ request()->routeIs('admin.dashboard') ? 'btn-primary' : '' }}" href="{{ route('admin.dashboard') }}">Dashboard</a>
+                <a class="btn btn-sm text-start text-white {{ request()->routeIs('admin.products.*') ? 'btn-primary' : '' }}" href="{{ route('admin.products.index') }}">Products</a>
+                <a class="btn btn-sm text-start text-white {{ request()->routeIs('admin.categories.*') ? 'btn-primary' : '' }}" href="{{ route('admin.categories.index') }}">Categories</a>
+                <a class="btn btn-sm text-start text-white {{ request()->routeIs('admin.orders.*') ? 'btn-primary' : '' }}" href="{{ route('admin.orders.index') }}">Orders</a>
+                <a class="btn btn-sm text-start text-white {{ request()->routeIs('admin.customers.*') ? 'btn-primary' : '' }}" href="{{ route('admin.customers.index') }}">Customers</a>
+                <a class="btn btn-sm text-start text-white {{ request()->routeIs('admin.inventory.*') ? 'btn-primary' : '' }}" href="{{ route('admin.inventory.index') }}">Inventory</a>
+                <a class="btn btn-sm text-start text-white {{ request()->routeIs('admin.coupons.*') ? 'btn-primary' : '' }}" href="{{ route('admin.coupons.index') }}">Coupons</a>
+                <a class="btn btn-sm text-start text-white {{ request()->routeIs('admin.messages.*') ? 'btn-primary' : '' }}" href="{{ route('admin.messages.index') }}">Messages</a>
+                <a class="btn btn-sm text-start text-white {{ request()->routeIs('admin.settings.*') ? 'btn-primary' : '' }}" href="{{ route('admin.settings.edit') }}">Settings</a>
+                <hr class="border-secondary">
+                <a class="btn btn-sm btn-outline-light" href="{{ route('home') }}">View Storefront</a>
+            </div>
+        </div>
+
+        {{-- Main Content --}}
+        <div class="flex-grow-1 min-w-0">
+            <header class="bg-white border-bottom px-3 px-lg-4 py-3 d-flex align-items-center justify-content-between no-print">
+                <div class="d-flex align-items-center gap-3">
+                    <button class="btn btn-outline-dark btn-sm d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#adminOffcanvas" aria-controls="adminOffcanvas">
+                        <i class="bi bi-list"></i>
+                    </button>
+                    <h1 class="h4 mb-0 font-serif fw-bold">@yield('page_title', 'Dashboard')</h1>
+                </div>
+                <div class="small text-muted">
+                    <i class="bi bi-shield-check text-success me-1"></i>{{ auth()->user()->name }}
+                </div>
             </header>
 
-            <main class="flex-1 px-6 py-8 lg:px-10 lg:py-10 max-w-[1280px] w-full mx-auto">
-                @if (session('success'))
-                    <div role="status" class="mb-6 rounded-sm border border-[#15803D]/25 bg-[#F0FDF4] px-4 py-3 text-sm text-[#166534]">
-                        {{ session('success') }}
+            <main class="p-3 p-lg-4">
+                @if(session('success'))
+                    <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm no-print" role="alert">
+                        <i class="bi bi-check-circle-fill me-2"></i>{{ session('success') }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                     </div>
                 @endif
-
-                @if (session('error'))
-                    <div role="alert" class="mb-6 rounded-sm border border-[#991B1B]/25 bg-[#FEF2F2] px-4 py-3 text-sm text-[#991B1B]">
-                        {{ session('error') }}
+                @if(session('error'))
+                    <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm no-print" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ session('error') }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                @endif
+                @if($errors->any())
+                    <div class="alert alert-danger border-0 shadow-sm no-print">
+                        <div class="fw-semibold mb-1">Please fix the following errors:</div>
+                        <ul class="mb-0 small">
+                            @foreach($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
                     </div>
                 @endif
 
@@ -99,13 +102,6 @@
             </main>
         </div>
     </div>
-
-    {{-- Mobile Backdrop --}}
-    <div
-        x-show="sidebarOpen"
-        x-cloak
-        @click="sidebarOpen = false"
-        class="fixed inset-0 z-30 bg-black/30 lg:hidden"
-    ></div>
+    @stack('scripts')
 </body>
 </html>

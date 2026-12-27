@@ -1,134 +1,160 @@
 @extends('layouts.admin')
 
-@section('title', 'Categories — Admin')
+@section('title', 'Categories')
+@section('page_title', 'Categories')
 
 @section('content')
-    <div class="pb-6 border-b border-[#E8E2DE]">
-        <h1 class="font-serif text-4xl font-light text-[#1A1A1A]">Categories</h1>
-        <p class="mt-1 text-sm text-[#5C5552]">Organize your drinks into editorial flavor families.</p>
-    </div>
+<div class="row g-4 align-items-start">
+    <div class="col-lg-5">
+        <div class="card border rounded-4 bg-white p-4">
+            <h2 class="h5 font-serif fw-bold mb-3">Create Category</h2>
 
-    <div class="mt-8 grid gap-8 lg:grid-cols-12 items-start">
-        <section class="lg:col-span-5 rounded-sm border border-[#E8E2DE] bg-white p-6">
-            <h2 class="font-sans text-xs font-semibold uppercase tracking-[0.12em] text-[#1A1A1A]">Create Category</h2>
-
-            <form action="{{ route('admin.categories.store') }}" method="POST" class="mt-5 space-y-4">
+            <form action="{{ route('admin.categories.store') }}" method="POST" enctype="multipart/form-data">
                 @csrf
 
-                <div>
-                    <label for="cat-name" class="block text-xs font-semibold uppercase tracking-[0.08em]">Name</label>
-                    <input id="cat-name" type="text" name="name" value="{{ old('name') }}" required class="mt-1.5 w-full rounded-sm border border-[#D4CCC6] px-3.5 py-2.5 text-sm focus:border-[#1A1A1A] focus:outline-none">
-                    @error('name') <p class="mt-1 text-xs text-[#991B1B]">{{ $message }}</p> @enderror
+                <div class="mb-3">
+                    <label for="cat-name" class="form-label small fw-semibold text-uppercase">Name</label>
+                    <input id="cat-name" type="text" name="name" value="{{ old('name') }}" required class="form-control @error('name') is-invalid @enderror">
+                    @error('name') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
 
-                <div>
-                    <label for="cat-slug" class="block text-xs font-semibold uppercase tracking-[0.08em]">Slug (Optional)</label>
-                    <input id="cat-slug" type="text" name="slug" value="{{ old('slug') }}" placeholder="auto-generated" class="mt-1.5 w-full rounded-sm border border-[#D4CCC6] px-3.5 py-2.5 font-mono text-xs focus:border-[#1A1A1A] focus:outline-none">
-                    @error('slug') <p class="mt-1 text-xs text-[#991B1B]">{{ $message }}</p> @enderror
+                <div class="mb-3">
+                    <label for="cat-slug" class="form-label small fw-semibold text-uppercase">Slug (Optional)</label>
+                    <input id="cat-slug" type="text" name="slug" value="{{ old('slug') }}" placeholder="auto-generated" class="form-control font-monospace @error('slug') is-invalid @enderror">
+                    @error('slug') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
 
-                <div>
-                    <label for="cat-desc" class="block text-xs font-semibold uppercase tracking-[0.08em]">Description</label>
-                    <textarea id="cat-desc" name="description" rows="2" class="mt-1.5 w-full rounded-sm border border-[#D4CCC6] px-3.5 py-2.5 text-sm focus:border-[#1A1A1A] focus:outline-none">{{ old('description') }}</textarea>
+                <div class="mb-3">
+                    <label for="cat-desc" class="form-label small fw-semibold text-uppercase">Description</label>
+                    <textarea id="cat-desc" name="description" rows="2" class="form-control">{{ old('description') }}</textarea>
                 </div>
 
-                <div class="grid grid-cols-2 gap-4">
-                    <div>
-                        <label for="cat-accent" class="block text-xs font-semibold uppercase tracking-[0.08em]">Accent Hex</label>
-                        <input id="cat-accent" type="text" name="accent_hex" value="{{ old('accent_hex', '#FF3B00') }}" pattern="^#[0-9A-Fa-f]{6}$" required class="mt-1.5 w-full rounded-sm border border-[#D4CCC6] px-3.5 py-2.5 font-mono text-xs focus:border-[#1A1A1A] focus:outline-none">
+                <div class="row g-3 mb-3">
+                    <div class="col-6">
+                        <label for="cat-accent" class="form-label small fw-semibold text-uppercase">Accent Hex</label>
+                        <input id="cat-accent" type="text" name="accent_hex" value="{{ old('accent_hex', '#FF3B00') }}" pattern="^#[0-9A-Fa-f]{6}$" required class="form-control font-monospace">
                     </div>
-                    <div>
-                        <label for="cat-order" class="block text-xs font-semibold uppercase tracking-[0.08em]">Sort Order</label>
-                        <input id="cat-order" type="number" name="sort_order" value="{{ old('sort_order', 0) }}" min="0" class="mt-1.5 w-full rounded-sm border border-[#D4CCC6] px-3.5 py-2.5 text-sm tabular-nums focus:border-[#1A1A1A] focus:outline-none">
+                    <div class="col-6">
+                        <label for="cat-order" class="form-label small fw-semibold text-uppercase">Sort Order</label>
+                        <input id="cat-order" type="number" name="sort_order" value="{{ old('sort_order', 0) }}" min="0" class="form-control tabular-figures">
                     </div>
                 </div>
 
-                <button type="submit" class="w-full rounded-full bg-[#1A1A1A] py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-white hover:bg-[#FF3B00] transition-colors">
-                    Add Category
-                </button>
+                <div class="mb-3">
+                    <label for="cat-image" class="form-label small fw-semibold text-uppercase">Image (Optional)</label>
+                    <input id="cat-image" type="file" name="image" accept="image/png,image/jpeg,image/webp" class="form-control">
+                </div>
+
+                <div class="form-check form-switch mb-4">
+                    <input id="cat-active" type="checkbox" name="is_active" value="1" checked class="form-check-input">
+                    <label for="cat-active" class="form-check-label small fw-semibold">Active in Storefront</label>
+                </div>
+
+                <button type="submit" class="btn btn-soif w-100 rounded-pill">Add Category</button>
             </form>
-        </section>
-
-        <section class="lg:col-span-7 overflow-x-auto rounded-sm border border-[#E8E2DE] bg-white">
-            <table class="w-full text-left text-sm">
-                <thead class="border-b border-[#E8E2DE] text-[11px] uppercase tracking-[0.08em] text-[#5C5552]">
-                    <tr>
-                        <th class="px-5 py-3 font-medium">Category</th>
-                        <th class="px-5 py-3 font-medium text-right">Drinks</th>
-                        <th class="px-5 py-3 font-medium text-right">Order</th>
-                        <th class="px-5 py-3 font-medium text-right">Actions</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-[#E8E2DE]" x-data="{ editingId: null }">
-                    @foreach ($categories as $category)
-                        <tr>
-                            <td class="px-5 py-4">
-                                <div class="flex items-center gap-2.5">
-                                    <span class="h-3.5 w-3.5 rounded-full border border-black/10 shrink-0" style="background-color: {{ $category->accent_hex }};"></span>
-                                    <div>
-                                        <p class="font-medium text-[#1A1A1A]">{{ $category->name }}</p>
-                                        <p class="font-mono text-[11px] text-[#5C5552]">{{ $category->slug }}</p>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="px-5 py-4 text-right tabular-nums text-[#5C5552]">{{ $category->products_count }}</td>
-                            <td class="px-5 py-4 text-right tabular-nums text-[#5C5552]">{{ $category->sort_order }}</td>
-                            <td class="px-5 py-4 text-right whitespace-nowrap">
-                                <button
-                                    type="button"
-                                    @click="editingId = editingId === {{ $category->id }} ? null : {{ $category->id }}"
-                                    class="text-xs font-semibold text-[#1A1A1A] hover:text-[#FF3B00]"
-                                >
-                                    Edit
-                                </button>
-                                <form
-                                    action="{{ route('admin.categories.destroy', $category) }}"
-                                    method="POST"
-                                    class="inline ml-3"
-                                    data-name="{{ $category->name }}"
-                                    onsubmit="return confirm('Delete ' + this.dataset.name + '?');"
-                                >
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="text-xs font-medium text-[#991B1B] hover:underline">
-                                        Delete
-                                    </button>
-                                </form>
-                            </td>
-                        </tr>
-                        <tr x-show="editingId === {{ $category->id }}" x-cloak class="bg-[#FAF8F6]">
-                            <td colspan="4" class="px-5 py-4">
-                                <form action="{{ route('admin.categories.update', $category) }}" method="POST" class="grid gap-3 sm:grid-cols-12 items-end">
-                                    @csrf
-                                    @method('PUT')
-                                    <div class="sm:col-span-4">
-                                        <label class="block text-[10px] font-semibold uppercase tracking-[0.08em]">Name</label>
-                                        <input type="text" name="name" value="{{ $category->name }}" required class="mt-1 w-full rounded-sm border border-[#D4CCC6] bg-white px-3 py-1.5 text-xs">
-                                    </div>
-                                    <div class="sm:col-span-3">
-                                        <label class="block text-[10px] font-semibold uppercase tracking-[0.08em]">Slug</label>
-                                        <input type="text" name="slug" value="{{ $category->slug }}" required class="mt-1 w-full rounded-sm border border-[#D4CCC6] bg-white px-3 py-1.5 font-mono text-xs">
-                                    </div>
-                                    <div class="sm:col-span-2">
-                                        <label class="block text-[10px] font-semibold uppercase tracking-[0.08em]">Hex</label>
-                                        <input type="text" name="accent_hex" value="{{ $category->accent_hex }}" pattern="^#[0-9A-Fa-f]{6}$" required class="mt-1 w-full rounded-sm border border-[#D4CCC6] bg-white px-3 py-1.5 font-mono text-xs">
-                                    </div>
-                                    <div class="sm:col-span-1">
-                                        <label class="block text-[10px] font-semibold uppercase tracking-[0.08em]">Order</label>
-                                        <input type="number" name="sort_order" value="{{ $category->sort_order }}" min="0" required class="mt-1 w-full rounded-sm border border-[#D4CCC6] bg-white px-2 py-1.5 text-xs tabular-nums">
-                                    </div>
-                                    <div class="sm:col-span-2">
-                                        <button type="submit" class="w-full rounded-sm bg-[#1A1A1A] px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-white hover:bg-[#FF3B00]">
-                                            Save
-                                        </button>
-                                    </div>
-                                    <input type="hidden" name="description" value="{{ $category->description }}">
-                                </form>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </section>
+        </div>
     </div>
+
+    <div class="col-lg-7">
+        <div class="card border rounded-4 bg-white overflow-hidden">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light small text-uppercase text-muted">
+                        <tr>
+                            <th class="px-4 py-3">Category</th>
+                            <th class="py-3 text-end">Drinks</th>
+                            <th class="py-3 text-end">Order</th>
+                            <th class="py-3">Status</th>
+                            <th class="px-4 py-3 text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($categories as $category)
+                            <tr>
+                                <td class="px-4 py-3">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="rounded-circle border flex-shrink-0" style="width: 14px; height: 14px; background-color: {{ $category->accent_hex ?: '#FF3B00' }};"></span>
+                                        <div>
+                                            <div class="fw-semibold">{{ $category->name }}</div>
+                                            <div class="small font-monospace text-muted">{{ $category->slug }}</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="py-3 text-end small text-muted tabular-figures">{{ $category->products_count }}</td>
+                                <td class="py-3 text-end small text-muted tabular-figures">{{ $category->sort_order }}</td>
+                                <td class="py-3">
+                                    @if ($category->is_active ?? true)
+                                        <span class="badge status-badge bg-success-subtle text-success border border-success-subtle">Active</span>
+                                    @else
+                                        <span class="badge status-badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle">Hidden</span>
+                                    @endif
+                                </td>
+                                <td class="px-4 py-3 text-end text-nowrap">
+                                    <button
+                                        type="button"
+                                        class="btn btn-sm btn-outline-dark rounded-pill px-3"
+                                        data-bs-toggle="collapse"
+                                        data-bs-target="#edit-cat-{{ $category->id }}"
+                                        aria-expanded="false"
+                                        aria-controls="edit-cat-{{ $category->id }}"
+                                    >
+                                        Edit
+                                    </button>
+                                    <form
+                                        action="{{ route('admin.categories.destroy', $category) }}"
+                                        method="POST"
+                                        class="d-inline"
+                                        data-confirm="Delete {{ $category->name }}?"
+                                    >
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">Delete</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            <tr class="collapse bg-light" id="edit-cat-{{ $category->id }}">
+                                <td colspan="5" class="p-3">
+                                    <form action="{{ route('admin.categories.update', $category) }}" method="POST" enctype="multipart/form-data" class="row g-2 align-items-end">
+                                        @csrf
+                                        @method('PUT')
+                                        <div class="col-md-3">
+                                            <label class="form-label small fw-semibold mb-1">Name</label>
+                                            <input type="text" name="name" value="{{ $category->name }}" required class="form-control form-control-sm">
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label small fw-semibold mb-1">Slug</label>
+                                            <input type="text" name="slug" value="{{ $category->slug }}" required class="form-control form-control-sm font-monospace">
+                                        </div>
+                                        <div class="col-md-2">
+                                            <label class="form-label small fw-semibold mb-1">Hex</label>
+                                            <input type="text" name="accent_hex" value="{{ $category->accent_hex }}" pattern="^#[0-9A-Fa-f]{6}$" required class="form-control form-control-sm font-monospace">
+                                        </div>
+                                        <div class="col-md-1">
+                                            <label class="form-label small fw-semibold mb-1">Order</label>
+                                            <input type="number" name="sort_order" value="{{ $category->sort_order }}" min="0" required class="form-control form-control-sm tabular-figures">
+                                        </div>
+                                        <div class="col-md-1">
+                                            <div class="form-check mb-1">
+                                                <input type="checkbox" name="is_active" value="1" class="form-check-input" id="cat-act-{{ $category->id }}" @checked($category->is_active ?? true)>
+                                                <label class="form-check-label small" for="cat-act-{{ $category->id }}">On</label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-2 d-grid">
+                                            <button type="submit" class="btn btn-sm btn-soif-dark rounded-pill">Save</button>
+                                        </div>
+                                        <input type="hidden" name="description" value="{{ $category->description }}">
+                                    </form>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5" class="p-5 text-center text-muted small">No categories created yet.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
 @endsection

@@ -2,181 +2,352 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\CheckoutRequest;
+use App\Models\Coupon;
+use App\Models\CouponUsage;
+use App\Models\InventoryMovement;
 use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\Payment;
 use App\Models\Product;
 use App\Services\CartService;
-use App\Services\Payment\PaymentGatewayInterface;
+use App\Services\InventoryService;
+use App\Services\MailNotificationService;
+use App\Services\Payment\CashOnDeliveryGateway;
+use App\Services\Payment\RazorpayService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use RuntimeException;
 
 class CheckoutController extends Controller
 {
     public function __construct(
-        private readonly CartService $cart,
-        private readonly PaymentGatewayInterface $paymentGateway,
-    ) {
-    }
+        private CartService $cart,
+        private InventoryService $inventory,
+        private CashOnDeliveryGateway $codGateway,
+        private RazorpayService $razorpay,
+        private MailNotificationService $mailer
+    ) {}
 
     public function index(): View|RedirectResponse
     {
         $summary = $this->cart->summary();
 
-        if ($summary['items']->isEmpty()) {
-            return redirect()
-                ->route('cart.index')
-                ->with('error', 'Add at least one drink to your bag before checking out.');
+        if ($summary['item_count'] === 0) {
+            return redirect()->route('cart.index')
+                ->with('error', 'Your bag is empty. Add a drink before checking out.');
         }
 
-        return view('checkout.index', [
-            'items' => $summary['items'],
-            'itemCount' => $summary['item_count'],
-            'subtotal' => $summary['subtotal'],
-            'deliveryFee' => $summary['delivery_fee'],
-            'freeDeliveryThreshold' => $summary['free_delivery_threshold'],
-            'total' => $summary['total'],
-            'adjustments' => $summary['adjustments'],
-            'user' => auth()->user(),
-        ]);
+        $idempotencyKey = (string) Str::uuid();
+        $addresses = Auth::check() ? Auth::user()->addresses()->orderByDesc('is_default')->get() : collect();
+        $razorpayEnabled = $this->razorpay->isConfigured();
+
+        return view('checkout.index', compact('summary', 'idempotencyKey', 'addresses', 'razorpayEnabled'));
     }
 
-    public function store(CheckoutRequest $request): RedirectResponse
+    public function store(Request $request): RedirectResponse
     {
-        $rawCart = $this->cart->raw();
-
-        if (empty($rawCart)) {
-            return redirect()
-                ->route('cart.index')
+        $summary = $this->cart->summary();
+        if ($summary['item_count'] === 0) {
+            return redirect()->route('cart.index')
                 ->with('error', 'Your bag is empty.');
         }
 
-        $validated = $request->validated();
+        $allowedMethods = $this->razorpay->isConfigured()
+            ? [Order::PAYMENT_METHOD_COD, Order::PAYMENT_METHOD_RAZORPAY]
+            : [Order::PAYMENT_METHOD_COD];
+
+        $validated = $request->validate([
+            'idempotency_key' => ['nullable', 'string', 'max:100'],
+            'customer_name' => ['required', 'string', 'max:150'],
+            'customer_email' => ['required', 'email', 'max:180'],
+            'customer_phone' => ['required', 'string', 'max:40'],
+            'shipping_address' => ['required', 'string', 'max:255'],
+            'city' => ['required', 'string', 'max:120'],
+            'state' => ['nullable', 'string', 'max:120'],
+            'postal_code' => ['required', 'string', 'max:30'],
+            'country' => ['required', 'string', 'max:100'],
+            'notes' => ['nullable', 'string', 'max:600'],
+            'payment_method' => ['required', 'string', 'in:' . implode(',', $allowedMethods)],
+        ]);
+
+        // Prevent duplicate order creation on double-submit
+        $idempotencyKey = $validated['idempotency_key'] ?? null;
+        if ($idempotencyKey) {
+            $existing = Order::where('idempotency_key', $idempotencyKey)->first();
+            if ($existing) {
+                return redirect()->route('checkout.confirmation', $existing->order_number);
+            }
+        }
 
         try {
-            $order = DB::transaction(function () use ($rawCart, $validated) {
-                $productIds = array_map('intval', array_keys($rawCart));
+            $order = DB::transaction(function () use ($validated, $summary, $idempotencyKey): Order {
+                $subtotal = 0.00;
+                $linePayloads = [];
 
-                // Lock rows inside transaction to prevent concurrent overselling
-                $lockedProducts = Product::whereIn('id', $productIds)
-                    ->where('is_active', true)
-                    ->lockForUpdate()
-                    ->get()
-                    ->keyBy('id');
+                // Lock every product row and recalculate authoritative prices from DB
+                foreach ($summary['items'] as $entry) {
+                    /** @var Product $product */
+                    $product = Product::where('id', $entry['product']->id)
+                        ->lockForUpdate()
+                        ->firstOrFail();
 
-                $lineItems = [];
-                $subtotal = 0.0;
-
-                foreach ($rawCart as $productId => $entry) {
-                    $id = (int) $productId;
-                    $quantity = max(1, min(24, (int) ($entry['quantity'] ?? 0)));
-                    $product = $lockedProducts->get($id);
-
-                    if (! $product) {
-                        throw new RuntimeException('One of the drinks in your bag is no longer available.');
-                    }
-
-                    if ($product->stock_quantity < $quantity) {
+                    $qty = (int) $entry['quantity'];
+                    if (! $product->is_active || $product->stock_quantity < $qty) {
                         throw new RuntimeException(
-                            "Insufficient stock for {$product->name}. Only {$product->stock_quantity} left."
+                            "Sorry, {$product->name} only has {$product->stock_quantity} left in stock."
                         );
                     }
 
-                    $unitPrice = round((float) $product->price, 2);
-                    $lineTotal = round($unitPrice * $quantity, 2);
+                    $unitPrice = round((float) $product->effective_price, 2);
+                    $lineTotal = round($unitPrice * $qty, 2);
                     $subtotal += $lineTotal;
 
-                    $lineItems[] = [
+                    $linePayloads[] = [
                         'product' => $product,
-                        'quantity' => $quantity,
+                        'quantity' => $qty,
                         'unit_price' => $unitPrice,
                         'line_total' => $lineTotal,
                     ];
                 }
 
-                if (empty($lineItems)) {
-                    throw new RuntimeException('Your bag has no available items.');
+                $subtotal = round($subtotal, 2);
+                $discountAmount = 0.00;
+                $appliedCoupon = null;
+
+                if (! empty($summary['coupon_code'])) {
+                    $appliedCoupon = Coupon::whereRaw('UPPER(code) = ?', [strtoupper($summary['coupon_code'])])
+                        ->lockForUpdate()
+                        ->first();
+                    if ($appliedCoupon) {
+                        $check = $appliedCoupon->isValidFor($subtotal, Auth::id(), $validated['customer_email']);
+                        if ($check['ok']) {
+                            $discountAmount = $appliedCoupon->calculateDiscount($subtotal);
+                        } else {
+                            $appliedCoupon = null;
+                        }
+                    }
                 }
 
-                $subtotal = round($subtotal, 2);
-                $threshold = (float) config('store.shipping.free_delivery_threshold', 40.00);
-                $baseFee = (float) config('store.shipping.delivery_fee', 4.99);
-                $deliveryFee = $subtotal >= $threshold ? 0.00 : round($baseFee, 2);
-                $total = round($subtotal + $deliveryFee, 2);
+                $afterDiscount = max(0.00, round($subtotal - $discountAmount, 2));
+                $threshold = (float) config('store.shipping.free_delivery_threshold', 999.00);
+                $baseFee = (float) config('store.shipping.delivery_fee', 49.00);
+                $deliveryFee = $afterDiscount >= $threshold ? 0.00 : round($baseFee, 2);
+
+                $taxRate = max(0.0, min(100.0, (float) config('store.tax.rate', 0.0)));
+                $taxAmount = round($afterDiscount * ($taxRate / 100), 2);
+                $total = round($afterDiscount + $deliveryFee + $taxAmount, 2);
+
+                $paymentMethod = $validated['payment_method'];
 
                 $order = Order::create([
                     'order_number' => Order::generateOrderNumber(),
-                    'user_id' => auth()->id(),
-                    'customer_name' => $validated['customer_name'],
-                    'customer_email' => strtolower($validated['customer_email']),
-                    'customer_phone' => $validated['customer_phone'],
-                    'shipping_address' => $validated['shipping_address'],
-                    'city' => $validated['city'],
-                    'postal_code' => $validated['postal_code'],
-                    'country' => $validated['country'],
-                    'payment_method' => $this->paymentGateway->method(),
-                    'payment_status' => Order::PAYMENT_UNPAID,
+                    'idempotency_key' => $idempotencyKey ?: (string) Str::uuid(),
+                    'user_id' => Auth::id(),
+                    'customer_name' => trim($validated['customer_name']),
+                    'customer_email' => strtolower(trim($validated['customer_email'])),
+                    'customer_phone' => trim($validated['customer_phone']),
+                    'shipping_address' => trim($validated['shipping_address']),
+                    'city' => trim($validated['city']),
+                    'state' => isset($validated['state']) ? trim((string) $validated['state']) : null,
+                    'postal_code' => trim($validated['postal_code']),
+                    'country' => trim($validated['country']),
+                    'payment_method' => $paymentMethod,
+                    'payment_status' => $paymentMethod === Order::PAYMENT_METHOD_RAZORPAY
+                        ? Order::PAYMENT_PENDING
+                        : Order::PAYMENT_UNPAID,
                     'status' => Order::STATUS_PENDING,
                     'subtotal' => $subtotal,
+                    'discount_amount' => $discountAmount,
                     'delivery_fee' => $deliveryFee,
+                    'tax_amount' => $taxAmount,
+                    'coupon_code' => $appliedCoupon?->code,
                     'total' => $total,
+                    'currency_code' => (string) config('store.currency.code', 'INR'),
                     'stock_deducted' => true,
-                    'notes' => $validated['notes'] ?? null,
+                    'notes' => isset($validated['notes']) ? trim((string) $validated['notes']) : null,
                 ]);
 
-                foreach ($lineItems as $line) {
+                foreach ($linePayloads as $line) {
                     /** @var Product $product */
                     $product = $line['product'];
-
-                    $order->items()->create([
+                    OrderItem::create([
+                        'order_id' => $order->id,
                         'product_id' => $product->id,
                         'product_name' => $product->name,
                         'product_slug' => $product->slug,
+                        'product_sku' => $product->sku,
                         'unit_price' => $line['unit_price'],
                         'quantity' => $line['quantity'],
                         'line_total' => $line['line_total'],
                     ]);
 
-                    $product->decrement('stock_quantity', $line['quantity']);
+                    $this->inventory->adjust(
+                        $product,
+                        -$line['quantity'],
+                        InventoryMovement::REASON_ORDER_DEDUCTION,
+                        Auth::id(),
+                        $order,
+                        "Order {$order->order_number}"
+                    );
+
+                    $product->increment('sales_count', $line['quantity']);
                 }
 
-                $paymentResult = $this->paymentGateway->process($order);
-                $order->update(['payment_status' => $paymentResult['payment_status']]);
+                if ($appliedCoupon && $discountAmount > 0) {
+                    $appliedCoupon->increment('used_count');
+                    CouponUsage::create([
+                        'coupon_id' => $appliedCoupon->id,
+                        'user_id' => Auth::id(),
+                        'order_id' => $order->id,
+                        'customer_email' => strtolower(trim($validated['customer_email'])),
+                        'discount_amount' => $discountAmount,
+                    ]);
+                }
 
-                return $order->load('items');
+                if ($paymentMethod === Order::PAYMENT_METHOD_COD) {
+                    $this->codGateway->process($order);
+                    Payment::create([
+                        'order_id' => $order->id,
+                        'provider' => Order::PAYMENT_METHOD_COD,
+                        'amount' => $order->total,
+                        'currency' => $order->currency_code,
+                        'status' => Payment::STATUS_PENDING,
+                    ]);
+                }
+
+                return $order;
             });
-        } catch (RuntimeException $exception) {
-            return redirect()
-                ->route('cart.index')
-                ->with('error', $exception->getMessage());
+        } catch (RuntimeException $e) {
+            return redirect()->route('checkout.index')->withInput()->with('error', $e->getMessage());
         }
 
+        // Clear cart only after order transaction commits safely
         $this->cart->clear();
 
-        // Authorize confirmation view for this session
-        $recentOrders = session('recent_orders', []);
-        $recentOrders[] = $order->order_number;
-        session(['recent_orders' => array_values(array_unique(array_slice($recentOrders, -10)))]);
+        if ($order->payment_method === Order::PAYMENT_METHOD_RAZORPAY) {
+            try {
+                $this->razorpay->createOrder($order);
+            } catch (RuntimeException $e) {
+                Log::error('Razorpay initialization failed after order creation', [
+                    'order_number' => $order->order_number,
+                    'error' => $e->getMessage(),
+                ]);
 
-        return redirect()
-            ->route('checkout.confirmation', $order->order_number)
-            ->with('success', "Order {$order->order_number} placed successfully.");
+                return redirect()->route('checkout.razorpay', $order->order_number)
+                    ->with('error', $e->getMessage());
+            }
+
+            session(['last_order_number' => $order->order_number]);
+
+            return redirect()->route('checkout.razorpay', $order->order_number);
+        }
+
+        session(['last_order_number' => $order->order_number]);
+        $mailSent = $this->mailer->sendOrderConfirmed($order);
+
+        return redirect()->route('checkout.confirmation', $order->order_number)
+            ->with('success', $mailSent
+                ? 'Your order has been placed and a confirmation email was sent.'
+                : 'Your order has been placed! (Email notification could not be sent — SMTP is not configured.)');
+    }
+
+    public function razorpayPay(string $orderNumber): View|RedirectResponse
+    {
+        $order = Order::with(['items', 'latestPayment'])->where('order_number', $orderNumber)->firstOrFail();
+
+        if (! $this->canAccessOrder($order)) {
+            abort(403);
+        }
+
+        if ($order->payment_status === Order::PAYMENT_PAID) {
+            return redirect()->route('checkout.confirmation', $order->order_number);
+        }
+
+        if (! $this->razorpay->isConfigured()) {
+            return redirect()->route('checkout.confirmation', $order->order_number)
+                ->with('error', 'Online payment is currently unavailable. Please contact support to complete payment.');
+        }
+
+        $payment = $order->latestPayment;
+        if (! $payment || ! $payment->provider_order_id) {
+            try {
+                $payment = $this->razorpay->createOrder($order);
+            } catch (RuntimeException $e) {
+                return redirect()->route('checkout.confirmation', $order->order_number)
+                    ->with('error', $e->getMessage());
+            }
+        }
+
+        return view('checkout.razorpay', [
+            'order' => $order,
+            'payment' => $payment,
+            'razorpayKeyId' => $this->razorpay->keyId(),
+            'razorpayCurrency' => $this->razorpay->currency(),
+        ]);
+    }
+
+    public function razorpayVerify(Request $request, string $orderNumber): JsonResponse|RedirectResponse
+    {
+        $order = Order::where('order_number', $orderNumber)->firstOrFail();
+
+        if (! $this->canAccessOrder($order)) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'razorpay_order_id' => ['required', 'string', 'max:120'],
+            'razorpay_payment_id' => ['required', 'string', 'max:120'],
+            'razorpay_signature' => ['required', 'string', 'max:255'],
+        ]);
+
+        $result = $this->razorpay->verifyAndCapture(
+            $order,
+            $validated['razorpay_order_id'],
+            $validated['razorpay_payment_id'],
+            $validated['razorpay_signature']
+        );
+
+        if ($result['ok'] && empty($result['duplicate'])) {
+            $this->mailer->sendOrderConfirmed($order->fresh('items'));
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => $result['ok'],
+                'message' => $result['message'],
+                'redirect' => route('checkout.confirmation', $order->order_number),
+            ], $result['ok'] ? 200 : 422);
+        }
+
+        return redirect()->route('checkout.confirmation', $order->order_number)
+            ->with($result['ok'] ? 'success' : 'error', $result['message']);
     }
 
     public function confirmation(string $orderNumber): View
     {
-        $order = Order::with('items')->where('order_number', $orderNumber)->firstOrFail();
+        $order = Order::with(['items.product', 'latestPayment'])
+            ->where('order_number', $orderNumber)
+            ->firstOrFail();
 
-        $allowedInSession = in_array($order->order_number, session('recent_orders', []), true);
-        $user = auth()->user();
-        $isOwner = $user && $order->user_id !== null && $order->user_id === $user->id;
-        $isAdmin = $user && $user->isAdmin();
-
-        if (! $allowedInSession && ! $isOwner && ! $isAdmin) {
-            abort(403, 'Please use Order Tracking with your order number and email to view this order.');
+        if (! $this->canAccessOrder($order)) {
+            abort(403, 'You do not have permission to view this order.');
         }
 
         return view('checkout.confirmation', compact('order'));
+    }
+
+    private function canAccessOrder(Order $order): bool
+    {
+        if (Auth::check() && (Auth::user()->isAdmin() || (int) $order->user_id === (int) Auth::id())) {
+            return true;
+        }
+
+        return session('last_order_number') === $order->order_number;
     }
 }

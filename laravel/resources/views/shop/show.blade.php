@@ -1,197 +1,189 @@
 @extends('layouts.app')
 
-@section('title', $product->name . ' (' . $product->origin_country . ') — ' . config('store.name', 'soif'))
+@section('title', $product->name . ' (' . $product->origin_country . ')')
 @section('meta_description', $product->description)
-@section('header_transparent', 'true')
+@section('og_type', 'product')
+@if ($product->image_url)
+    @section('og_image', $product->image_url)
+@endif
 
 @section('content')
-    @php
-        $words = explode(' ', strtoupper($product->name));
-        $lineOne = $words[0] ?? strtoupper($product->name);
-        $lineTwo = implode(' ', array_slice($words, 1));
-    @endphp
+@php
+    $words = explode(' ', strtoupper($product->name));
+    $lineOne = $words[0] ?? strtoupper($product->name);
+    $lineTwo = implode(' ', array_slice($words, 1));
+    $maxQty = max(1, min(24, (int) $product->stock_quantity));
+@endphp
 
-    {{-- Dynamic Flavor-Themed Hero Canvas --}}
-    <section
-        class="editorial-hero-canvas min-h-[82svh] flex flex-col justify-between pt-28 pb-12 lg:pt-32 lg:pb-16"
-        style="--hero-accent: {{ $product->accent_hex }}; --hero-secondary: {{ $product->accent_secondary_hex }};"
-    >
-        <div class="editorial-hero-content mx-auto w-full max-w-[1380px] flex-1 px-6 lg:px-12 grid grid-cols-1 lg:grid-cols-12 items-center gap-10">
+{{-- Dynamic Flavor-Themed Hero Canvas --}}
+<section
+    class="editorial-hero-canvas py-5"
+    style="--hero-accent: {{ $product->accent_hex ?: '#FF3B00' }}; --hero-secondary: {{ $product->accent_secondary_hex ?: '#FBE3D6' }};"
+>
+    <div class="container editorial-hero-content py-3 py-lg-5">
+        <div class="row align-items-center g-4 g-lg-5">
             {{-- Left Column: Breadcrumb + Title + Subtitle --}}
-            <div class="lg:col-span-4 order-2 lg:order-1">
-                <a
-                    href="{{ route('shop.index') }}"
-                    class="inline-flex items-center gap-2 text-xs font-medium text-white/90 hover:opacity-75 transition-opacity"
-                >
-                    <span aria-hidden="true">&larr;</span>
-                    <span>Back to Shop</span>
+            <div class="col-lg-4 order-2 order-lg-1">
+                <a href="{{ route('shop.index') }}" class="d-inline-flex align-items-center gap-2 small fw-semibold text-white text-decoration-none mb-4">
+                    <i class="bi bi-arrow-left"></i>Back to Shop
                 </a>
 
-                <h1 class="mt-5 font-serif text-[clamp(2.85rem,5vw,4.75rem)] font-light uppercase leading-[0.95] tracking-[-0.02em] text-[#FDEEE8]">
-                    <span class="block">{{ $lineOne }}</span>
+                <h1 class="editorial-display-title text-uppercase mb-3" style="color: #FDEEE8;">
+                    <span class="d-block">{{ $lineOne }}</span>
                     @if ($lineTwo !== '')
-                        <span class="block">{{ $lineTwo }}</span>
+                        <span class="d-block">{{ $lineTwo }}</span>
                     @endif
                 </h1>
 
-                <p class="mt-4 text-xs font-bold uppercase tracking-[0.1em] text-white/95">
+                <p class="small fw-bold text-uppercase text-white mb-3" style="letter-spacing: 0.1em;">
                     {{ $product->flavor_subtitle }}
                 </p>
 
-                <p class="mt-4 text-sm text-white/90">
-                    {{ $product->origin_country }} · {{ $product->region }} · {{ $product->volume_ml }} ml {{ $product->container_label }}
+                <p class="small text-white text-opacity-75 mb-0">
+                    {{ $product->origin_country }} &middot; {{ $product->region }} &middot; {{ $product->volume_ml }} ml {{ $product->container_label }}
                 </p>
             </div>
 
-            {{-- Center Column: Floating Drink Visual --}}
-            <div class="lg:col-span-4 order-1 lg:order-2 flex items-center justify-center">
+            {{-- Center Column: Main Visual + Gallery Thumbnails --}}
+            <div class="col-lg-4 order-1 order-lg-2 text-center">
                 <x-drink-visual :product="$product" variant="hero" />
+
+                @if ($product->images->count() > 1)
+                    <div class="d-flex justify-content-center flex-wrap gap-2 mt-3">
+                        @foreach ($product->images as $img)
+                            <button
+                                type="button"
+                                data-gallery-src="{{ $img->image_url }}"
+                                class="btn p-1 bg-white rounded border {{ $loop->first ? 'border-primary border-2' : '' }}"
+                                aria-label="Show image {{ $loop->iteration }} for {{ $product->name }}"
+                            >
+                                <img src="{{ $img->image_url }}" alt="{{ $img->alt_text ?: $product->name }}" style="width: 48px; height: 48px; object-fit: contain;">
+                            </button>
+                        @endforeach
+                    </div>
+                @endif
             </div>
 
-            {{-- Right Column: Contiguous Purchase Module --}}
-            <div class="lg:col-span-4 order-3">
-                <div class="rounded-sm bg-white/95 backdrop-blur p-7 lg:p-8 text-[#1A1A1A] shadow-[0_24px_48px_rgba(26,26,26,0.12)]">
-                    <p class="text-xs font-medium text-[#5C5552]">{{ $product->category?->name }}</p>
-
-                    <div class="mt-2 flex items-baseline justify-between gap-4">
-                        <span class="font-serif text-4xl font-normal tabular-nums text-[#1A1A1A]">
-                            {{ $product->formatted_price }}
-                        </span>
-                        @if ($product->stock_quantity === 0)
-                            <span class="text-xs font-semibold text-[#991B1B]">Out of stock</span>
-                        @elseif ($product->isLowStock())
-                            <span class="text-xs font-semibold text-[#B45309] tabular-nums">Only {{ $product->stock_quantity }} left</span>
-                        @else
-                            <span class="text-xs font-medium text-[#15803D] tabular-nums">In stock ({{ $product->stock_quantity }})</span>
+            {{-- Right Column: Purchase Module --}}
+            <div class="col-lg-4 order-3">
+                <div class="card border-0 shadow-lg rounded-4 bg-white p-4 p-lg-5">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small text-muted">{{ $product->category?->name }}</span>
+                        @if ($product->sku)
+                            <span class="small font-monospace text-muted">{{ $product->sku }}</span>
                         @endif
                     </div>
 
-                    <p class="mt-4 text-sm leading-relaxed text-[#5C5552] italic">
-                        “{{ $product->short_tagline }}”
-                    </p>
+                    <div class="d-flex align-items-baseline justify-content-between gap-3 mb-3">
+                        <div>
+                            <span class="font-serif display-6 fw-bold tabular-figures">{{ $product->formatted_effective_price }}</span>
+                            @if ($product->is_on_sale)
+                                <span class="price-strike ms-2">{{ $product->formatted_price }}</span>
+                            @endif
+                        </div>
 
-                    <form
-                        action="{{ route('cart.add', $product->slug) }}"
-                        method="POST"
-                        class="mt-6 space-y-4"
-                        x-data="{ qty: 1, maxQty: {{ max(1, min(24, $product->stock_quantity)) }} }"
-                    >
+                        @if ($product->stock_quantity <= 0)
+                            <span class="badge status-badge bg-danger-subtle text-danger border border-danger-subtle">Out of stock</span>
+                        @elseif ($product->isLowStock())
+                            <span class="badge status-badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">{{ $product->stock_quantity }} left</span>
+                        @else
+                            <span class="badge status-badge bg-success-subtle text-success border border-success-subtle">In stock ({{ $product->stock_quantity }})</span>
+                        @endif
+                    </div>
+
+                    <p class="small text-muted fst-italic mb-4">“{{ $product->short_tagline }}”</p>
+
+                    <form action="{{ route('cart.add', $product->slug) }}" method="POST">
                         @csrf
-                        <div class="flex items-center justify-between border border-[#D4CCC6] rounded-full px-2 py-1.5">
-                            <button
-                                type="button"
-                                @click="qty = Math.max(1, qty - 1)"
-                                class="h-9 w-9 rounded-full text-base font-medium hover:bg-[#F5F2EF] transition-colors"
-                                aria-label="Decrease quantity"
-                            >&minus;</button>
-
+                        <div class="d-flex align-items-center justify-content-between border rounded-pill px-2 py-1 mb-3" data-qty-control>
+                            <button type="button" data-qty-step="-1" class="btn btn-sm btn-light rounded-circle" style="width: 34px; height: 34px;" aria-label="Decrease quantity">&minus;</button>
                             <input
                                 type="number"
                                 name="quantity"
-                                x-model.number="qty"
+                                value="1"
                                 min="1"
-                                max="{{ max(1, min(24, $product->stock_quantity)) }}"
-                                class="w-16 bg-transparent text-center text-sm font-semibold tabular-nums focus:outline-none"
+                                max="{{ $maxQty }}"
+                                class="form-control border-0 bg-transparent text-center fw-semibold tabular-figures shadow-none"
+                                style="width: 72px;"
                                 aria-label="Quantity"
                             >
-
-                            <button
-                                type="button"
-                                @click="qty = Math.min(maxQty, qty + 1)"
-                                class="h-9 w-9 rounded-full text-base font-medium hover:bg-[#F5F2EF] transition-colors"
-                                aria-label="Increase quantity"
-                            >&plus;</button>
+                            <button type="button" data-qty-step="1" class="btn btn-sm btn-light rounded-circle" style="width: 34px; height: 34px;" aria-label="Increase quantity">&plus;</button>
                         </div>
 
                         <button
                             type="submit"
-                            @disabled($product->stock_quantity === 0)
-                            class="w-full rounded-full py-3.5 text-xs font-semibold uppercase tracking-[0.14em] text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
-                            style="background-color: {{ $product->accent_hex }};"
+                            @disabled($product->stock_quantity <= 0)
+                            class="btn w-100 rounded-pill py-2 fw-semibold text-uppercase tracking-editorial text-white"
+                            style="background-color: {{ $product->accent_hex ?: '#FF3B00' }};"
                         >
-                            {{ $product->stock_quantity === 0 ? 'Currently Sold Out' : 'Add to Bag' }}
+                            {{ $product->stock_quantity <= 0 ? 'Currently Sold Out' : 'Add to Bag' }}
                         </button>
                     </form>
 
-                    <p class="mt-4 text-center text-[11px] text-[#5C5552]">
-                        Cash on Delivery available · Free delivery over {{ config('store.currency.symbol') }}{{ number_format((float) config('store.shipping.free_delivery_threshold'), 2) }}
+                    <p class="text-center text-muted mb-0 mt-3" style="font-size: 0.78rem;">
+                        Cash on Delivery available &middot; Free delivery over {{ config('store.currency.symbol', '₹') }}{{ number_format((float) config('store.shipping.free_delivery_threshold', 999), 0) }}
                     </p>
                 </div>
             </div>
         </div>
-    </section>
+    </div>
+</section>
 
-    {{-- Tasting Ledger & Ingredients --}}
-    <section class="mx-auto max-w-[1380px] px-6 py-20 lg:px-12">
-        <div class="grid gap-12 lg:grid-cols-12">
-            <div class="lg:col-span-7">
-                <p class="text-xs font-semibold uppercase tracking-[0.14em]" style="color: {{ $product->accent_hex }};">
-                    Tasting Note
-                </p>
-                <h2 class="mt-3 font-serif text-4xl font-light text-[#1A1A1A]">
-                    About {{ $product->name }}
-                </h2>
-                <p class="mt-5 text-[15px] leading-relaxed text-[#5C5552]">
-                    {{ $product->description }}
-                </p>
+{{-- Tasting Ledger & Ingredients --}}
+<section class="container py-5">
+    <div class="row g-5">
+        <div class="col-lg-7">
+            <p class="small text-uppercase fw-bold tracking-editorial mb-1" style="color: {{ $product->accent_hex ?: '#FF3B00' }};">Tasting Note</p>
+            <h2 class="editorial-section-title mb-3">About {{ $product->name }}</h2>
+            <p class="text-muted mb-4">{{ $product->description }}</p>
 
-                <div class="mt-10 pt-8 border-t border-[#E8E2DE]">
-                    <h3 class="font-sans text-xs font-semibold uppercase tracking-[0.12em] text-[#1A1A1A]">Ingredients</h3>
-                    <p class="mt-3 text-sm leading-relaxed text-[#5C5552]">
-                        {{ $product->ingredients }}
-                    </p>
-                </div>
+            <div class="pt-4 border-top">
+                <h3 class="small text-uppercase fw-bold tracking-editorial mb-2">Ingredients</h3>
+                <p class="small text-muted mb-0">{{ $product->ingredients }}</p>
             </div>
+        </div>
 
-            <div class="lg:col-span-5 lg:pl-12 lg:border-l border-[#E8E2DE]">
-                <h3 class="font-sans text-xs font-semibold uppercase tracking-[0.12em] text-[#1A1A1A]">Bottle Specifications</h3>
-                <dl class="mt-5 divide-y divide-[#E8E2DE] border-y border-[#E8E2DE] text-sm">
-                    <div class="flex justify-between py-3.5 gap-4">
-                        <dt class="text-[#5C5552]">Origin</dt>
-                        <dd class="font-medium text-[#1A1A1A]">{{ $product->origin_country }}</dd>
+        <div class="col-lg-5 ps-lg-5 specs-col">
+            <h3 class="small text-uppercase fw-bold tracking-editorial mb-3">Bottle Specifications</h3>
+            <dl class="row small mb-0 border-top">
+                <dt class="col-5 py-3 border-bottom text-muted fw-normal">Origin</dt>
+                <dd class="col-7 py-3 border-bottom fw-semibold text-end mb-0">{{ $product->origin_country }}</dd>
+
+                <dt class="col-5 py-3 border-bottom text-muted fw-normal">Region</dt>
+                <dd class="col-7 py-3 border-bottom fw-semibold text-end mb-0">{{ $product->region }}</dd>
+
+                <dt class="col-5 py-3 border-bottom text-muted fw-normal">Category</dt>
+                <dd class="col-7 py-3 border-bottom fw-semibold text-end mb-0">{{ $product->category?->name }}</dd>
+
+                <dt class="col-5 py-3 border-bottom text-muted fw-normal">Volume</dt>
+                <dd class="col-7 py-3 border-bottom fw-semibold text-end tabular-figures mb-0">{{ $product->volume_ml }} ml</dd>
+
+                <dt class="col-5 py-3 border-bottom text-muted fw-normal">Format</dt>
+                <dd class="col-7 py-3 border-bottom fw-semibold text-end mb-0">{{ $product->container_label }}</dd>
+
+                <dt class="col-5 py-3 border-bottom text-muted fw-normal">Notes</dt>
+                <dd class="col-7 py-3 border-bottom fw-semibold text-end mb-0">{{ implode(' · ', $product->flavor_notes_array) }}</dd>
+            </dl>
+        </div>
+    </div>
+</section>
+
+{{-- Related Drinks --}}
+@if (isset($related) && $related->isNotEmpty())
+    <section class="bg-white border-top py-5">
+        <div class="container">
+            <div class="d-flex align-items-end justify-content-between gap-3 pb-3 mb-4 border-bottom">
+                <h2 class="font-serif fs-2 mb-0">You might also like</h2>
+                <a href="{{ route('shop.index') }}" class="small fw-semibold text-uppercase text-decoration-none text-dark tracking-editorial">View all</a>
+            </div>
+            <div class="row g-4">
+                @foreach ($related as $relatedItem)
+                    <div class="col-12 col-sm-6 col-lg-3">
+                        <x-product-card :product="$relatedItem" />
                     </div>
-                    <div class="flex justify-between py-3.5 gap-4">
-                        <dt class="text-[#5C5552]">Region</dt>
-                        <dd class="font-medium text-[#1A1A1A]">{{ $product->region }}</dd>
-                    </div>
-                    <div class="flex justify-between py-3.5 gap-4">
-                        <dt class="text-[#5C5552]">Category</dt>
-                        <dd class="font-medium text-[#1A1A1A]">{{ $product->category?->name }}</dd>
-                    </div>
-                    <div class="flex justify-between py-3.5 gap-4">
-                        <dt class="text-[#5C5552]">Volume</dt>
-                        <dd class="font-medium tabular-nums text-[#1A1A1A]">{{ $product->volume_ml }} ml</dd>
-                    </div>
-                    <div class="flex justify-between py-3.5 gap-4">
-                        <dt class="text-[#5C5552]">Format</dt>
-                        <dd class="font-medium text-[#1A1A1A]">{{ $product->container_label }}</dd>
-                    </div>
-                    <div class="flex justify-between py-3.5 gap-4">
-                        <dt class="text-[#5C5552]">Notes</dt>
-                        <dd class="font-medium text-right text-[#1A1A1A]">{{ implode(' · ', $product->flavor_notes_array) }}</dd>
-                    </div>
-                </dl>
+                @endforeach
             </div>
         </div>
     </section>
-
-    {{-- Related Drinks --}}
-    @if ($relatedProducts->isNotEmpty())
-        <section class="border-t border-[#E8E2DE] bg-[#FAF8F6]">
-            <div class="mx-auto max-w-[1380px] px-6 py-20 lg:px-12">
-                <div class="flex items-end justify-between gap-4 pb-8 border-b border-[#E8E2DE]">
-                    <h2 class="font-serif text-3xl font-light text-[#1A1A1A]">You might also like</h2>
-                    <a href="{{ route('shop.index') }}" class="text-xs font-semibold uppercase tracking-[0.1em] text-[#1A1A1A] hover:text-[#FF3B00]">
-                        View all
-                    </a>
-                </div>
-
-                <div class="mt-10 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
-                    @foreach ($relatedProducts as $related)
-                        <x-product-card :product="$related" />
-                    @endforeach
-                </div>
-            </div>
-        </section>
-    @endif
+@endif
 @endsection

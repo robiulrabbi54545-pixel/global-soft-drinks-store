@@ -1,131 +1,126 @@
 @extends('layouts.app')
 
-@section('title', 'Track Order — ' . config('store.name', 'soif'))
+@section('title', 'Track Order')
 
 @section('content')
-    @php
-        $symbol = (string) config('store.currency.symbol', '$');
-        $steps = [
-            'pending' => 'Pending',
-            'confirmed' => 'Confirmed',
-            'processing' => 'Preparing',
-            'shipped' => 'Shipped',
-            'delivered' => 'Delivered',
-        ];
-        $stepKeys = array_keys($steps);
-        $currentIndex = $order ? array_search($order->status, $stepKeys, true) : false;
-    @endphp
+@php
+    $symbol = (string) config('store.currency.symbol', '₹');
+    $order = $order ?? null;
+    $searched = $searched ?? false;
+    $lookupNumber = $lookupNumber ?? request('order_number', '');
+    $lookupEmail = $lookupEmail ?? '';
+    $steps = [
+        'pending' => 'Pending',
+        'confirmed' => 'Confirmed',
+        'processing' => 'Preparing',
+        'shipped' => 'Shipped',
+        'delivered' => 'Delivered',
+    ];
+    $stepKeys = array_keys($steps);
+    $currentIndex = $order ? array_search($order->status, $stepKeys, true) : false;
+@endphp
 
-    <section class="mx-auto max-w-[900px] px-6 py-16 lg:px-12 lg:py-24">
-        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#FF3B00]">Order Tracking</p>
-        <h1 class="mt-2 font-serif text-[clamp(2.4rem,4.5vw,3.6rem)] font-light leading-tight text-[#1A1A1A]">
-            Follow your delivery
-        </h1>
-        <p class="mt-3 text-sm text-[#5C5552]">
-            Enter both your order number and checkout email address to inspect current fulfillment status.
-        </p>
+<section class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <p class="small text-uppercase fw-bold text-soif tracking-editorial mb-1">Order Tracking</p>
+            <h1 class="editorial-section-title mb-2">Follow your delivery</h1>
+            <p class="text-muted small mb-4">Enter both your order number and checkout email address to inspect current fulfillment status.</p>
 
-        <form action="{{ route('orders.lookup') }}" method="POST" class="mt-8 grid gap-4 sm:grid-cols-12 items-end">
-            @csrf
+            <div class="card border rounded-4 bg-white p-4 mb-4">
+                <form action="{{ route('orders.lookup') }}" method="POST" class="row g-3 align-items-end">
+                    @csrf
 
-            <div class="sm:col-span-5">
-                <label for="track-order-number" class="block text-xs font-semibold uppercase tracking-[0.1em] text-[#1A1A1A]">Order Number</label>
-                <input
-                    id="track-order-number"
-                    type="text"
-                    name="order_number"
-                    value="{{ old('order_number', $orderNumber) }}"
-                    placeholder="SODA-2026-XXXXXX"
-                    required
-                    class="mt-2 w-full rounded-sm border border-[#D4CCC6] bg-white px-4 py-3 font-mono text-sm uppercase text-[#1A1A1A] focus:border-[#1A1A1A] focus:outline-none"
-                >
-                @error('order_number')
-                    <p class="mt-1.5 text-xs text-[#991B1B]">{{ $message }}</p>
-                @enderror
-            </div>
-
-            <div class="sm:col-span-5">
-                <label for="track-email" class="block text-xs font-semibold uppercase tracking-[0.1em] text-[#1A1A1A]">Email Address</label>
-                <input
-                    id="track-email"
-                    type="email"
-                    name="email"
-                    value="{{ old('email', $email) }}"
-                    placeholder="you@example.com"
-                    required
-                    class="mt-2 w-full rounded-sm border border-[#D4CCC6] bg-white px-4 py-3 text-sm text-[#1A1A1A] focus:border-[#1A1A1A] focus:outline-none"
-                >
-                @error('email')
-                    <p class="mt-1.5 text-xs text-[#991B1B]">{{ $message }}</p>
-                @enderror
-            </div>
-
-            <div class="sm:col-span-2">
-                <button
-                    type="submit"
-                    class="w-full rounded-full bg-[#1A1A1A] px-5 py-3.5 text-xs font-semibold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#FF3B00]"
-                >
-                    Track
-                </button>
-            </div>
-        </form>
-
-        @if ($notFound)
-            <div class="mt-10 rounded-sm border border-[#991B1B]/20 bg-[#FEF2F2] px-5 py-4 text-sm text-[#991B1B]">
-                No order matched that order number and email combination. Please double-check both fields and try again.
-            </div>
-        @endif
-
-        @if ($order)
-            <div class="mt-12 rounded-sm border border-[#E8E2DE] bg-[#FAF8F6] p-7 lg:p-9">
-                <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pb-6 border-b border-[#E8E2DE]">
-                    <div>
-                        <p class="font-mono text-lg font-semibold text-[#1A1A1A]">{{ $order->order_number }}</p>
-                        <p class="mt-0.5 text-xs text-[#5C5552]">Placed {{ $order->created_at->format('M j, Y · g:i A') }}</p>
+                    <div class="col-sm-5">
+                        <label for="track-order-number" class="form-label small fw-semibold text-uppercase">Order Number</label>
+                        <input
+                            id="track-order-number"
+                            type="text"
+                            name="order_number"
+                            value="{{ old('order_number', $lookupNumber) }}"
+                            placeholder="SOIF-20261226-XXXXXX"
+                            required
+                            class="form-control font-monospace text-uppercase @error('order_number') is-invalid @enderror"
+                        >
+                        @error('order_number') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
-                    <p class="text-sm font-semibold text-[#1A1A1A]">
-                        Status: <span class="{{ $order->status === 'cancelled' ? 'text-[#991B1B]' : 'text-[#FF3B00]' }}">{{ $order->status_label }}</span>
-                    </p>
+
+                    <div class="col-sm-5">
+                        <label for="track-email" class="form-label small fw-semibold text-uppercase">Email Address</label>
+                        <input
+                            id="track-email"
+                            type="email"
+                            name="email"
+                            value="{{ old('email', $lookupEmail) }}"
+                            placeholder="you@example.com"
+                            required
+                            class="form-control @error('email') is-invalid @enderror"
+                        >
+                        @error('email') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                    </div>
+
+                    <div class="col-sm-2 d-grid">
+                        <button type="submit" class="btn btn-soif-dark rounded-pill">Track</button>
+                    </div>
+                </form>
+            </div>
+
+            @if ($searched && ! $order)
+                <div class="alert alert-danger border-0 rounded-4 small">
+                    <i class="bi bi-exclamation-circle-fill me-2"></i>No order matched that order number and email combination. Please double-check both fields and try again.
                 </div>
+            @endif
 
-                @if ($order->status === 'cancelled')
-                    <div class="mt-6 rounded-sm border border-[#991B1B]/20 bg-[#FEF2F2] p-4 text-sm text-[#991B1B]">
-                        This order has been cancelled. If reserved stock was deducted, it has been restored to inventory.
+            @if ($order)
+                <div class="card border rounded-4 bg-white p-4 p-md-5">
+                    <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 pb-4 mb-4 border-bottom">
+                        <div>
+                            <div class="h5 font-monospace fw-bold mb-1">{{ $order->order_number }}</div>
+                            <div class="small text-muted">Placed {{ $order->created_at?->format('M j, Y · g:i A') }}</div>
+                        </div>
+                        <span class="badge status-badge {{ $order->status_badge_class }}">{{ $order->status_label }}</span>
                     </div>
-                @else
-                    <ol class="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-5">
-                        @foreach ($steps as $key => $label)
-                            @php
-                                $idx = array_search($key, $stepKeys, true);
-                                $reached = $currentIndex !== false && $idx <= $currentIndex;
-                            @endphp
-                            <li class="flex flex-col gap-2">
-                                <div class="h-1.5 w-full rounded-full {{ $reached ? 'bg-[#FF3B00]' : 'bg-[#E8E2DE]' }}"></div>
-                                <span class="text-xs font-medium {{ $reached ? 'text-[#1A1A1A]' : 'text-[#8C837D]' }}">
-                                    {{ $idx + 1 }}. {{ $label }}
-                                </span>
-                            </li>
-                        @endforeach
-                    </ol>
-                @endif
 
-                <div class="mt-8 pt-6 border-t border-[#E8E2DE]">
-                    <h2 class="font-sans text-xs font-semibold uppercase tracking-[0.12em] text-[#1A1A1A]">Items</h2>
-                    <ul class="mt-3 divide-y divide-[#E8E2DE] text-sm">
-                        @foreach ($order->items as $item)
-                            <li class="flex justify-between gap-4 py-3">
-                                <span class="text-[#1A1A1A]">{{ $item->product_name }} <span class="text-[#5C5552] tabular-nums">× {{ $item->quantity }}</span></span>
-                                <span class="font-medium tabular-nums text-[#1A1A1A]">{{ $symbol }}{{ number_format((float) $item->line_total, 2) }}</span>
-                            </li>
-                        @endforeach
-                    </ul>
+                    @if ($order->status === \App\Models\Order::STATUS_CANCELLED)
+                        <div class="alert alert-danger border-0 small mb-4">
+                            This order has been cancelled. If reserved stock was deducted, it has been restored to inventory.
+                        </div>
+                    @else
+                        <div class="row g-2 mb-4">
+                            @foreach ($steps as $key => $label)
+                                @php
+                                    $idx = array_search($key, $stepKeys, true);
+                                    $reached = $currentIndex !== false && $idx <= $currentIndex;
+                                @endphp
+                                <div class="col-6 col-sm">
+                                    <div class="progress mb-2" style="height: 6px;">
+                                        <div class="progress-bar {{ $reached ? 'bg-primary' : 'bg-secondary bg-opacity-25' }}" style="width: 100%;"></div>
+                                    </div>
+                                    <div class="small {{ $reached ? 'fw-bold text-dark' : 'text-muted' }}">{{ $idx + 1 }}. {{ $label }}</div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
 
-                    <div class="mt-4 pt-4 border-t border-[#E8E2DE] flex justify-between text-sm font-semibold">
-                        <span>Total ({{ strtoupper($order->payment_method) }} · {{ ucfirst($order->payment_status) }})</span>
-                        <span class="tabular-nums">{{ $symbol }}{{ number_format((float) $order->total, 2) }}</span>
+                    <div class="border-top pt-3">
+                        <h2 class="small text-uppercase fw-bold tracking-editorial mb-3">Items</h2>
+                        <ul class="list-group list-group-flush mb-3">
+                            @foreach ($order->items as $item)
+                                <li class="list-group-item px-0 py-2 d-flex justify-content-between gap-3 small">
+                                    <span>{{ $item->product_name }} <span class="text-muted tabular-figures">&times; {{ $item->quantity }}</span></span>
+                                    <span class="fw-semibold tabular-figures">{{ $symbol }}{{ number_format((float) $item->line_total, 2) }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
+
+                        <div class="d-flex justify-content-between border-top pt-3 small fw-bold">
+                            <span>Total ({{ $order->payment_method_label }} &middot; {{ ucfirst($order->payment_status) }})</span>
+                            <span class="tabular-figures">{{ $symbol }}{{ number_format((float) $order->total, 2) }}</span>
+                        </div>
                     </div>
                 </div>
-            </div>
-        @endif
-    </section>
+            @endif
+        </div>
+    </div>
+</section>
 @endsection
